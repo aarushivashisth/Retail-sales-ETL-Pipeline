@@ -1,5 +1,17 @@
 # Data Dictionary
 
+## Phase 4 API
+
+| GET route | JSON contract |
+|---|---|
+| /health | status and database strings after a successful probe |
+| /customers/{customer_id}/summary | Integer business customer_id, latest country and region, nullable ISO first_order_date and last_order_date, invoice_count, total_spend_gbp and total_spend_usd |
+| /products/top | Array of exact stock_code, canonical description and revenue_usd |
+| /kpis/monthly | Array of month (YYYY-MM), invoice_count, signed integer units_sold, revenue_gbp and revenue_usd |
+| /data-quality/summary | by_rule maps R1 through R8 to event counts. total_events counts logs and affected_source_rows counts distinct source_id values |
+
+Money fields are decimal strings with two places. Invoice counts are distinct eligible identifiers including cancellations. Units include only product-eligible lines. See [metric decisions](../ASSUMPTIONS.md) for population and geography.
+
 ## Phase 2 derived fields
 
 One row represents one retained invoice line. The eight workbook fields remain available alongside these fields.

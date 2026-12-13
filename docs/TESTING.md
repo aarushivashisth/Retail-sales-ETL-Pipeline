@@ -1,5 +1,11 @@
 # Testing and Verification
 
+## Phase 4 API
+
+Run `.\.venv\Scripts\python.exe -m pytest -q` with no workbook or database. The 21 original cases and 21 API cases passed. tests/test_api.py executes route SQL on small SQLite tables through a dependency override. It checks tied timestamps, numeric row order, case variants, exclusions, December rollover, limits, invalid inputs and empty sets. Injected exceptions test sanitized 503 and 500 responses.
+
+Run `.\.venv\Scripts\python.exe -m tests.verify_api` separately against the loaded assessment snapshot. TestClient uses the real pool. Alternate SQL checks buyer 12370 and two months with and without Western Europe. Phase 3 figures check rankings, audit totals and December revenue. [Actual requests and results](../reports/API_VERIFICATION.md) include the documentation routes and the dependency warning.
+
 ## Phase 3 verification
 
 Both full MySQL 8.0.45 runs passed. The log contains two successful attempts. The second audit SHA-256 matched the first and Phase 2. Both SQL snapshots matched across all reported checks, including 1,033,031 distinct source addresses, 456,342 events, 10,409,774 signed units and the exact March ranking. See the [load report](../reports/DATABASE_LOAD_SUMMARY.md) for the complete comparison.
@@ -73,7 +79,7 @@ An independent CSV scan matched the 456,342 logged events to 436,208 distinct so
 | Zero prices | 6,202 | 188 | 6,014 |
 | Negative prices | 5 | 0 | 5 |
 
-These categories overlap. All five price rejections also had an R3 event. All 3,393 write-offs had an R5 zero-price event. The final count is 1,067,371 minus 34,335 minus 5, or 1,033,031. The two results files matched byte for byte, as did the execution summary and ignored log. The API remains pending.
+These categories overlap. All five price rejections also had an R3 event. All 3,393 write-offs had an R5 zero-price event. The final count is 1,067,371 minus 34,335 minus 5, or 1,033,031. The two Phase 2 results files matched byte for byte, as did the execution summary and ignored log. Phase 4 API checks are recorded above.
 
 ## Phase 1 checks (completed)
 

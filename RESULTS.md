@@ -1,6 +1,10 @@
 # Phase 3 transformation results
 
-MySQL reconciled for run `3a0365e9dbaf4b259d6f47cddbeaab6f`. API verification pending Phase 4.
+## Phase 4 reconciliation
+
+[Live MySQL checks](reports/API_VERIFICATION.md) passed for all five routes. March's five codes and amounts, December revenue and all audit counts matched the figures below. December had 1,885 eligible invoices and 341,554 net product units. Independent SQL matched buyer 12370 and December 2010 through January 2011 both overall and for Western Europe. These checks apply to the snapshot below.
+
+MySQL reconciled for run `3a0365e9dbaf4b259d6f47cddbeaab6f`.
 
 Counts reflect each processing stage. R4 excludes lines from product revenue only.
 R5 keeps free samples and rejects negative prices. One row can generate several events.

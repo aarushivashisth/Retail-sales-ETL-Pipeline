@@ -1,5 +1,19 @@
 # Development Journal
 
+## Phase 4 API
+
+Read the assessment and checked the loaded database. Kept synchronous routes because the installed driver waits for MySQL. Added read-only SQL, Pydantic models, offline tests and a separate live check.
+
+```powershell
+.\.venv\Scripts\python.exe -m api.database
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m tests.verify_api
+```
+
+The sandbox could not find the Python installation behind .venv. With access to the installed interpreter SELECT 1 worked. The first pytest run passed 41 tests and failed one. Passing region separately to HTTPX replaced dates already in the URL. Keeping the query together fixed it. All 42 then passed with one Starlette warning.
+
+The live script found matching results for all five routes, including two months of Western Europe sales. It also checked Swagger, ReDoc and the schema. See [the report](../reports/API_VERIFICATION.md). No ETL rerun was needed. Earlier plans below describe the status at each previous phase.
+
 ## Phase 3 work
 
 I checked the assessment against the Phase 2 code. A leading C decides cancellation, cash customers keep their sales, zero prices stay visible and product totals exclude listed codes. No cleaning rule needed a change. I kept the workbook as the raw copy.

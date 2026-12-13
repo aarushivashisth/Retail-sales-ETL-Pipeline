@@ -1,5 +1,13 @@
 # Architecture
 
+## Phase 4 API
+
+Uvicorn serves api.main:app. FastAPI validates path and query inputs and runs synchronous handlers in worker threads for PyMySQL. The connection dependency uses a lazily cached SQLAlchemy engine per worker process. Pool pre-ping checks reused connections. The context manager returns each connection to the pool on success or failure.
+
+api/queries.py binds values to fixed SELECT statements. Indexed integer date keys bound the month range. MySQL groups, sums, counts and orders results before transfer. Customer history feeds separate latest-line and eligible-total queries so joining geography cannot multiply spend. Audit counts use a separate table. api/schemas.py defines the JSON and OpenAPI contracts.
+
+The routes issue only reads. Prefer a SELECT-only account when serving the API separately. Configuration stays in the existing local environment. Connection failures return a generic 503. Middleware masks unexpected failures with 500. No authentication is provided. Bind to loopback.
+
 ## Phase 3 warehouse
 
 ```mermaid
@@ -36,7 +44,7 @@ The original workbook remains the raw audit source. Phase 2 uses no database con
 
 `api.database` loads local environment variables and can create a SQLAlchemy engine for MySQL through PyMySQL. Its connection check runs `SELECT 1` and `SELECT DATABASE()` only. No schema or table creation is implemented.
 
-## End-to-end flow including future API
+## End-to-end flow
 
 ```mermaid
 flowchart LR
@@ -52,4 +60,4 @@ flowchart LR
     J --> K[Health, customer, product, KPI, quality endpoints]
 ```
 
-The database is the Phase 3 endpoint. FastAPI remains pending.
+Phase 3 populated MySQL. Phase 4 exposes read-only analytics through FastAPI.

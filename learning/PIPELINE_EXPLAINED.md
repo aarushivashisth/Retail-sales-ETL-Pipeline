@@ -1,5 +1,21 @@
 # The Pipeline in Simple Words
 
+## Phase 4 API
+
+An API is a way for one program to ask another for information. REST is a style of designing these conversations around resources and standard HTTP methods. GET reads information. POST commonly submits new data. This project only needs GET.
+
+The pipeline reads two Excel sheets, removes exact copies, flags returns and stock losses, handles missing customers, marks charges, checks prices, computes GBP, applies historical FX and maps countries. It saves facts, dimensions and audit events in MySQL. A web request reads this saved work without reopening Excel.
+
+An endpoint pairs a method with a path. In GET /customers/12370/summary the path parameter 12370 identifies the buyer. In /products/top?month=2011-03&limit=5 the query parameters after the question mark select a month and list size.
+
+1. Health asks MySQL to return 1. That checks a real connection.
+2. Customer summary sorts history to find the latest country and separately totals eligible invoices. Austria and Cyprus both appear for 12370. Cyprus was latest.
+3. Products groups eligible lines by exact code and canonical name, sorts by full USD totals and takes the requested number.
+4. Monthly KPIs select dates up to the first day after the end month, group by month and count distinct invoices. A cancellation reduces units when its product quantity is negative. Postage can add revenue without adding a product unit.
+5. Quality counts log entries per rule. One row can trigger several rules, so 456,342 events affected 436,208 rows.
+
+MySQL can filter and group near the stored data. For the March example Python receives five rows. Transferring a million lines first would cost network time and Python memory.
+
 ## How the data reaches MySQL in Phase 3
 
 A data warehouse stores history in a form that makes questions easier to answer. Imagine asking how much product 22423 sold in March 2011. The fact table holds the numbers for each line. A dimension describes one thing about a line. Four dimensions answer who, what, where and when. Draw them around the fact table and you have a star schema. A single place for each product name keeps spelling differences from splitting a sales total.
@@ -63,11 +79,11 @@ These are illustrations of the assessment rules.
 7. **R7, USD conversion.** Use the rate on the invoice date. If the date is a weekend with no rate, use the latest earlier rate and record that rate's date. Never take tomorrow's rate for today's sale.
 8. **R8, country and region.** Use the provided mapping. If it says `Unknown`, keep `Unknown`. Do not guess or remove the row.
 
-## How MySQL fits with a future API
+## How MySQL fits with the API
 
-MySQL stores cleaned sales in organized tables. Fact and dimension tables make it easier to answer questions such as monthly revenue and top products. FastAPI will expose selected database queries as HTTP endpoints. The database should do the grouping and totals so the API does not load every sales line into Python.
+MySQL stores cleaned sales in fact and dimension tables. FastAPI exposes selected database queries as HTTP endpoints.
 
-## Planned flow
+## Project flow
 
 ```mermaid
 flowchart LR
@@ -88,5 +104,5 @@ flowchart LR
 - **Phase 1, setup and exploration (completed).** We inspected the source files, protected credentials and private inputs, measured raw data characteristics, and manually verified the MySQL connection to `retail_sales_db`.
 - **Phase 2, ETL and data quality.** Apply the eight rules, test, validate and report locally.
 - **Phase 3, MySQL design and loading.** Create tables and load data safely so reruns do not duplicate rows.
-- **Phase 4, FastAPI.** Build and verify the requested read-only API endpoints. Planned.
+- **Phase 4, FastAPI.** All five read-only endpoints passed live verification.
 - **Phase 5, quality and submission.** Extend tests and validation, add CI, reconcile results and finish documentation. Planned.

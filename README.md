@@ -1,6 +1,45 @@
 # Retail Sales ETL Pipeline
 
-One command reads both Online Retail II sheets, applies R1 through R8 and replaces a validated MySQL star schema. Phase 3 covers warehouse loading. FastAPI and CI await separate approval.
+## Start the local API
+
+For a new installation follow Inputs, Local setup, MySQL connection check and Run the complete pipeline below first. With a populated warehouse and configured local .env, skip the refresh. From the project root run
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+Optionally append `--reload` for development. Open [Swagger UI](http://127.0.0.1:8000/docs) to try requests, [ReDoc](http://127.0.0.1:8000/redoc) for reference or [OpenAPI JSON](http://127.0.0.1:8000/openapi.json) for the schema. Stop with Ctrl+C. Keep this unauthenticated service local.
+
+In another PowerShell window try these GET requests.
+
+```powershell
+curl.exe "http://127.0.0.1:8000/health"
+curl.exe "http://127.0.0.1:8000/customers/12370/summary"
+curl.exe "http://127.0.0.1:8000/products/top?month=2011-03&limit=5"
+curl.exe "http://127.0.0.1:8000/kpis/monthly?start=2010-12&end=2010-12"
+curl.exe "http://127.0.0.1:8000/kpis/monthly?start=2010-12&end=2011-01&region=Western%20Europe"
+curl.exe "http://127.0.0.1:8000/data-quality/summary"
+```
+
+- Health runs SELECT 1 and returns `{"status":"ok","database":"connected"}`.
+- Customers use the workbook ID. Buyer 12370 had seven invoices and USD 6821.98 in net spend.
+- Products require month (YYYY-MM). Optional limit defaults to 10 and accepts 1 through 100.
+- KPIs require start and end (YYYY-MM, inclusive). Omit region for all regions or supply an exact mapped name, including Unknown. December returned
+
+```json
+[{"month":"2010-12","invoice_count":1885,"units_sold":341554,"revenue_gbp":"746723.61","revenue_usd":"1169989.72"}]
+```
+
+- Quality returns by_rule, total_events and affected_source_rows. See [verified responses for all routes](reports/API_VERIFICATION.md). Money uses two-place decimal strings. Empty rankings and periods return HTTP 200 with `[]`.
+
+Missing or reserved customers return 404 with `{"detail":"Customer not found"}`. Invalid parameters return 422, database unavailability 503 and unexpected errors 500. Run offline tests first. The optional second command checks the populated assessment snapshot without starting Uvicorn.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m tests.verify_api
+```
+
+One pipeline command processes both Online Retail II sheets through R1 to R8 and refreshes a validated MySQL star schema. FastAPI reads the resulting snapshot.
 
 ## Inputs
 

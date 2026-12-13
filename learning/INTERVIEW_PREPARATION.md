@@ -1,5 +1,19 @@
 # Interview Preparation
 
+## Phase 4 API
+
+**Why count distinct invoices?** One invoice may contain ten products. COUNT(*) would count ten lines. COUNT(DISTINCT invoice_number) counts one invoice. A cancellation with its own number also counts.
+
+**Why can region counts add up to more than the overall count?** A shared invoice can appear once in each region. Without a region filter it counts once in that month.
+
+**Why sort before rounding?** Two different totals can look equal at two decimal places. SQL sorts the exact sums first and uses ascending stock code for real ties.
+
+**How do you keep requests safe?** Bind values separately, validate dates, cap output at 100 products and keep raw errors private. HTTP 200 means success, 404 means no such buyer, 422 means invalid input, 503 means database unavailable and 500 means an unexpected failure.
+
+**How did you test it?** Unit tests isolate behavior with controlled inputs. Our offline route tests also exercise SQL on tiny tables using a replacement connection. An integration test uses the real MySQL driver, tables and app together. TestClient sends a request directly to FastAPI, so neither check needs a running web server.
+
+**How did you check the result independently?** The API adds stored USD values. The verification query recalculates each amount from quantity, GBP price and FX rate before summing. Both gave USD 6821.98 for buyer 12370.
+
 ## Phase 3 interview questions
 
 **What is the grain of your fact table?**
@@ -80,7 +94,7 @@ I would check the run status, compare IDs on the reports and confirm which reven
 
 ## What does this project do?
 
-It is a planned retail data pipeline assessment. Phase 1 sets up the project and measures the raw workbook and reference files. Later approved phases will clean the data, load MySQL, and provide a small FastAPI service.
+It reads retail data, cleans it, loads MySQL and serves sales and data-quality reports through FastAPI.
 
 ## What is ETL?
 
@@ -128,4 +142,4 @@ It runs `SELECT 1` to confirm a query works and `SELECT DATABASE()` to identify 
 
 ## What remains after Phase 2?
 
-The star schema, repeatable MySQL loading, FastAPI endpoints, database and API reconciliation, and CI remain for approved later phases.
+Phase 3 added the warehouse and repeatable load. Phase 4 added and verified FastAPI. CI is still pending.

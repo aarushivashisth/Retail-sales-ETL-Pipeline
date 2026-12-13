@@ -1,5 +1,15 @@
 # Assumptions and Open Decisions
 
+## Phase 4 reporting decisions
+
+Part 4 specifies metrics and routes. These definitions resolve details left open.
+
+- R2 and R5. Count distinct invoice_number among sales_eligible lines in each group. Signed cancellations count for spend, invoice counts and first and last dates. Write-offs and free samples contribute nothing. Buyers with retained history but no eligible sales get null dates and zero totals.
+- R3 and R8. Exclude -1 from individual results. Include cash in monthly and product reporting. Use the latest retained line for geography even if ineligible for spend, with descending timestamp, source sheet and numeric Excel row. Monthly region uses line geography. An invoice spanning two regions counts once in each filtered result and once overall per month. Region names are case-sensitive, including Unknown. Omission means all regions.
+- R4. Eligible charges count toward spend, sales and invoice counts. Net units sum signed product_eligible quantities only. Product rankings use the same flag.
+- R6 and R7. Sum stored exact amounts, round once in MySQL and serialize Decimal as fixed two-place strings. Rank before rounding. Use inclusive calendar months, omit months without eligible lines and return empty lists for no matches. Limit rankings to 100 rows by default policy with 10 returned when omitted.
+- R1 through R8. Count audit events independently of facts. Show zero for absent rules and count affected source IDs once across rules.
+
 ## Phase 2 decisions
 
 These choices govern the local reports. The earlier exploration notes below describe what was known before cleaning.
@@ -23,7 +33,7 @@ This file records choices where the assessment leaves room for interpretation. N
 - FX exploration treats a date as covered when it has a same-day rate or any earlier rate. Actual conversion must select the most recent prior rate and record its source date, as R7 specifies.
 - Preliminary duplicate reporting counts extra copies beyond the first occurrence across all original eight columns. R1 implementation and result reporting will be verified against the assessment wording before use.
 - The assessment says two country values map to `Unknown`. The reference file and raw country values will be inspected in the exploration report. The mapping will be followed without guessing.
-- The assessment names a distinct count of invoices for the API summary but does not define whether this means distinct invoice identifiers or invoice lines. This should be decided and documented before implementing the endpoint.
+- The assessment asks for the number of invoices. Phase 4 resolves this as distinct eligible identifiers.
 
 ## Data-specific findings
 

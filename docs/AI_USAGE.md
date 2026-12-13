@@ -1,5 +1,9 @@
 # AI Assistance
 
+## Phase 4 API
+
+AI assistance covered reading Part 4, drafting FastAPI routes, SQL, schemas, tests and documentation, running offline and live checks and correcting a test URL. The [verification log](../reports/API_VERIFICATION.md) records observed results. The integration script compares alternate SQL calculations and Phase 3 benchmarks. No dataset was regenerated.
+
 ## Phase 3
 
 Codex reviewed the assessment, transformation rules and reports, inspected the selected database, profiled decimal ranges and code variants, and implemented the schema, loader, SQL reconciliation, reports, synthetic tests and documentation. It used the project environment for testing and live warehouse verification. The comparison evidence comes from MySQL execution history. Review the transaction boundary and revenue filters before presenting the work. API and CI are outside this phase.

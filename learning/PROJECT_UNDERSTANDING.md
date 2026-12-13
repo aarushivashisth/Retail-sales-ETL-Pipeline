@@ -1,5 +1,14 @@
 # Understanding the Retail Pipeline
 
+## Phase 4 API
+
+- Uvicorn is the web server. It listens on port 8000 and hands HTTP requests to the app in api/main.py. FastAPI connects URLs to Python functions. It fits this project because type hints support validation and automatic documentation.
+- connection() asks the cached SQLAlchemy engine for a connection. PyMySQL speaks to MySQL. A pool keeps connections available for reuse. The with block releases the borrowed connection even after an error.
+- boundary() turns December 2010 into 20101201 or, for the next boundary, 20110101. This includes the whole last day. FastAPI checks the month pattern and limit before calling the route. monthly() also checks the order of dates.
+- api/queries.py holds SQL. A placeholder such as `:region` receives a value separately. The driver treats quotes in the supplied name as data. This prevents a user from adding SQL commands through the filter.
+- Pydantic checks the response fields in api/schemas.py. Money keeps decimal precision and becomes a string such as "746723.61". A date appears as year-month-day.
+- FastAPI publishes a machine-readable description at /openapi.json. Swagger UI reads it at /docs. Open a route, choose Try it out, enter parameters and select Execute to inspect the response. ReDoc shows the same contract in reference form.
+
 ## Phase 3 code map
 
 Follow a line from the workbook through the files below.
@@ -88,7 +97,7 @@ This note explains what exists in Phase 1. It is updated as later phases are app
 - **SQLAlchemy** creates a structured MySQL URL and engine.
 - **PyMySQL** speaks the MySQL protocol from Python.
 - **python-dotenv** reads the local `.env` file into environment variables.
-- **FastAPI** and **uvicorn** are installed for the later API phase. No endpoint is implemented yet.
+- **FastAPI** and **Uvicorn** serve the five Phase 4 endpoints.
 - **pytest** and **httpx** are installed for later tests. No tests are implemented yet.
 
 `.venv` is a private Python installation for this project. It keeps these project libraries separate from other Python work on the computer. Run its Python executable directly in PowerShell with `\.venv\Scripts\python.exe`.
@@ -114,4 +123,4 @@ Run the check after manually configuring `.env` with:
 - Duplicate counts describe extra copies beyond the first one. The later ETL will implement R1 and report its actual result.
 - Historical FX coverage means an invoice date has an exact rate or a rate earlier than it. The exploration phase does not convert amounts.
 - Local recruiter inputs are ignored by Git because the GitHub repository is public and redistribution permission is unconfirmed.
-- Final assessment results remain pending until ETL has been implemented and run.
+- See RESULTS.md for verified ETL and API figures.
