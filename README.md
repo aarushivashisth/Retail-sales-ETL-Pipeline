@@ -1,16 +1,10 @@
 # Retail Sales ETL Pipeline
 
-A junior data engineering assessment project for exploring the Online Retail II workbook and, in later approved phases, building a repeatable ETL pipeline, MySQL model, and FastAPI service.
-
-## Phase status
-
-**Phase 1 is complete.** Setup and preliminary raw-data exploration are complete, and the manual MySQL check confirmed a connection to `retail_sales_db`. See [Testing](docs/TESTING.md) for the recorded output.
-
-**Phase 2** implements extraction, ordered cleaning, audit logging, validation and local results. MySQL loading, API endpoints and CI are pending.
+One command reads both Online Retail II sheets, applies R1 through R8 and replaces a validated MySQL star schema. Phase 3 covers warehouse loading. FastAPI and CI await separate approval.
 
 ## Inputs
 
-The original two-sheet Excel workbook and three assessment reference CSVs are supplied separately. Put them in these local paths:
+Download the original two-sheet workbook from [Online Retail II on Kaggle](https://www.kaggle.com/datasets/mashlyn/online-retail-ii-uci). Obtain the three matching CSVs from the assessment organizer. Keep both worksheets unchanged. Put them in these local paths:
 
 - `data/raw/online_retail_II.xlsx`
 - `data/reference/country_region.csv`
@@ -38,19 +32,6 @@ The project environment was created with Python 3.10.0. If PowerShell does not r
 
 This reads both required sheets, inspects the reference files, and writes preliminary statistics to `reports/DATA_EXPLORATION.md`. It does not apply cleaning rules or persist modified records.
 
-## Run Phase 2
-
-From the repository root, run these commands after setup. With the environment active the second command is equivalent to `python -m pipeline.run`.
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m pipeline.run
-```
-
-The tests use synthetic data. The pipeline needs all four inputs and runs without MySQL or credentials. Allow several minutes for Excel parsing. Run one instance at a time.
-
-Check the [latest execution](reports/ETL_RUN_SUMMARY.md) for success and match its run ID to [results](RESULTS.md), also published in [the transformation report](reports/TRANSFORMATION_RESULTS.md). See [business decisions](ASSUMPTIONS.md) for the revenue filters. Each successful run replaces local `data/processed/issues.csv`. The latest execution log is `data/processed/latest.log`. Both are ignored by Git. Keep the original workbook as the raw audit file.
-
 ## MySQL connection check
 
 Copy `.env.example` to `.env`, then fill in the local credentials yourself. The existing database must be named `retail_sales_db`. The connection check runs only `SELECT 1` and `SELECT DATABASE()`.
@@ -63,8 +44,23 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env } else { Write-Host ".e
 
 The `.env` file is ignored by Git. Never place credentials in source control or terminal output.
 
-## Later planned work
+## Run the complete pipeline
 
-Phase 3 will design and load the MySQL tables and check repeat loads. Phase 4 will add FastAPI endpoints. Phase 5 will extend testing, CI and submission documentation. Each phase requires approval.
+On the assessment machine the empty load took 6 min 34 s. The repeat took 16 min 36 s including transactional deletes. Both committed 1,033,031 facts and 456,342 audit events. Allow extra time for a repeat, especially while the terminal shows “Clearing”.
 
-See [the architecture](docs/ARCHITECTURE.md), [the exploration report](reports/DATA_EXPLORATION.md), and the learning notes under `learning/`.
+Use MySQL 8.0.17 or newer with InnoDB, strict SQL mode and foreign keys enabled. On a fresh server, have the database administrator create the dedicated schema before the connection check.
+
+```sql
+CREATE DATABASE IF NOT EXISTS retail_sales_db CHARACTER SET utf8mb4;
+```
+
+Use a local account with CREATE, REFERENCES, SELECT, INSERT, UPDATE and DELETE rights scoped to this database. Allow disk space for the existing data, replacement rows and undo log. Keep one writer at a time. The command initializes [the seven tables](sql/schema.sql) automatically. It replaces the six warehouse and audit tables' contents on every successful run and preserves execution history.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pipeline.run
+```
+
+With the environment active, use `python -m pipeline.run`. The optional `--batch-size 5000` controls the number of rows per driver call (1 to 50,000). Workbook parsing takes several minutes before insert progress appears. Check [execution status](reports/ETL_RUN_SUMMARY.md) and [results](RESULTS.md) by run ID. The ignored files `data/processed/issues.csv` and `latest.log` are local audit details and latest attempt status.
+
+Repeat the pipeline with unchanged inputs to compare the two latest successful SQL snapshots in [load summary](reports/DATABASE_LOAD_SUMMARY.md) and [validation](reports/DATABASE_VALIDATION.md). Open [validation queries](sql/validation_queries.sql) in MySQL Workbench with retail_sales_db selected to verify independently. See [architecture](docs/ARCHITECTURE.md), [decisions](ASSUMPTIONS.md), [tests](docs/TESTING.md) and [learning notes](learning/PIPELINE_EXPLAINED.md).

@@ -12,7 +12,7 @@ These choices govern the local reports. The earlier exploration notes below desc
 - **R6** Keep signed Decimal line values. Round aggregated totals once to cents with ROUND_HALF_UP (ties away from zero). Use invoice calendar months, rank by unrounded product USD grouped by stock code as text, and break ties by ascending code.
 - **R7** Use the workbook calendar day without time-zone conversion. Count each prior-date match as one informational event. A missing historical rate stops the run.
 - **R8** Use exact reference keys. Count Unknown mappings separately from other renamed countries so each changed row has one R8 event. Keep the original Country.
-- **Descriptions** Preserve blanks. For the future dimension choose the most frequent non-empty trimmed description per stock code among retained rows, breaking ties alphabetically by Unicode order. Leave the name null when none exists. No dimension is built here.
+- **Descriptions** Preserve blanks. For the product dimension choose the most frequent non-empty trimmed description per stock code among retained rows, breaking ties alphabetically by Unicode order. Use `[No description]` when none exists. Keep each original fact description including SQL NULL for a missing value.
 - **Audit** Count events at the time of each rule, including classifications on rows later rejected. R6 and ordinary exact lookups produce no issues. Reports use the final population for revenue.
 
 This file records choices where the assessment leaves room for interpretation. No cleaning assumptions have been applied in Phase 1.
@@ -33,3 +33,14 @@ This file records choices where the assessment leaves room for interpretation. N
 - The FX reference date range extends through 2012-01-31, after the latest observed invoice date of 2011-12-09. Future rates must not be used for conversion.
 - The preliminary exact-duplicate statistic is 34,335 extra copies beyond the first occurrence. Final R1 reporting should use the same explicit definition and be checked after implementing the rule.
 - The workbook contains 4,382 blank descriptions. No treatment decision is made in Phase 1 because the assessment does not prescribe one.
+
+## Phase 3 warehouse decisions
+
+Read-only checks after the first commit found 13 known customers with more than one raw country. MySQL counted 5,305 exact stock codes but only 5,132 after LOWER. Both M/m and 85099B/85099b are present. There were 355 products without a usable title under the nonblank rule. Their facts remain searchable.
+
+- R1 uses sheet and Excel row as a stable address for this fixed workbook. The source workbook remains the raw audit copy. Integer surrogate keys are regenerated deterministically for each full snapshot. Use business keys when comparing different workbooks.
+- R2 through R5 retain the existing classifications. The R5 exclusions are 6,014 free samples excluded from revenue and five prices rejected. Rule counts can overlap. The run log rejection total includes duplicate copies.
+- R3 and R8 keep country on each invoice line. For a future customer summary, take the latest transaction timestamp, then descending source sheet and numeric row for ties. Preserve both Unknown mappings separately by raw country.
+- R4 uses trimmed case-insensitive lookup only for classification. The MySQL database default utf8mb4_unicode_ci would combine codes. The table collation utf8mb4_0900_bin preserves case and trailing spaces. The retained data includes case variants of 85099B and one code with surrounding whitespace. M and m have separate reference reasons.
+- R6 and R7 use exact sums for SQL comparisons. Dates use the workbook clock and a continuous inclusive calendar, including non-trading days. YYYYMMDD keys keep date ranges sortable. ISO weekday 1 is Monday and 6–7 are weekends.
+- The fixed history fits a full refresh. Check schema ownership and create missing tables before extraction to log even an input failure. Only the refresh transaction changes warehouse rows. A failed connection or schema bootstrap can only be reported locally. Database success means the snapshot committed. Local files are published separately afterward.

@@ -1,5 +1,39 @@
 # Interview Preparation
 
+## Phase 3 interview questions
+
+**What is the grain of your fact table?**
+
+One retained line from a specific sheet and Excel row. An invoice can contain many lines. Counting the rows gives a line count. Counting distinct invoice numbers answers a different question.
+
+**Why does the country key sit on the fact?**
+
+The database showed 13 known customers with multiple country values. A country on each line preserves history. A summary can look at the latest line and use the source position to break timestamp ties.
+
+**Why keep both an original and a canonical description?**
+
+The original tells me what was typed. The most frequent trimmed name makes a useful label. I group by exact stock code, choose the alphabetically first name on a tie and keep unnamed products too.
+
+**Why do you ignore case for one operation and preserve it for another?**
+
+R4 asks whether a code appears on a list of charges. Both M and m qualify. The product key answers a different question about which exact code appeared. For example, 85099B and 85099b both occur. Lowercasing every code would reduce 5,305 codes to 5,132.
+
+**Why use DELETE instead of TRUNCATE?**
+
+In MySQL, TRUNCATE can commit a transaction. InnoDB can undo our DELETE if validation fails. The trade-off is a larger undo log and a slower repeat run.
+
+**How do you know the load worked?**
+
+I compare SQL counts, line arithmetic, date checks, foreign keys, exact currency totals and the March ranking with Python. I run the same job again and compare saved results including checksums. Checksums can collide, so I use several measures. The log grows because two attempts happened.
+
+**Can I join all issues to sales and then add revenue?**
+
+One line can have several issues. A join would repeat that line. I aggregate issues by source first or use EXISTS when I only need to know whether an issue exists.
+
+**Why keep a separate log?**
+
+The warehouse answers business questions. The log says when a load started, how long it ran and whether it succeeded. A failed refresh is rolled back before recording the failure separately.
+
 ## Phase 2 walkthrough
 
 **How would you explain this project in 30 seconds?**

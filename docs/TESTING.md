@@ -1,8 +1,53 @@
 # Testing and Verification
 
+## Phase 3 verification
+
+Both full MySQL 8.0.45 runs passed. The log contains two successful attempts. The second audit SHA-256 matched the first and Phase 2. Both SQL snapshots matched across all reported checks, including 1,033,031 distinct source addresses, 456,342 events, 10,409,774 signed units and the exact March ranking. See the [load report](../reports/DATABASE_LOAD_SUMMARY.md) for the complete comparison.
+
+| Attempt | Load seconds | Elapsed seconds through report preparation |
+|---|---:|---:|
+| Empty database | 206.285 | 394.19 |
+| Full replacement | 833.034 | 996.27 |
+
+An independent read of the first committed snapshot found 1,033,031 distinct fact addresses, 456,342 events on 436,208 addresses and unrounded net sales of GBP 19014209.8380 and USD 30014787.7346500000. Both European Community and Unspecified retained Unknown geography. Run these checks to see why exact code identity and transaction-level geography matter.
+
+```sql
+SELECT COUNT(DISTINCT stock_code) AS exact_codes,
+       COUNT(DISTINCT LOWER(stock_code)) AS folded_codes,
+       SUM(canonical_description='[No description]') AS unnamed
+FROM dim_product;
+
+SELECT COUNT(*) AS customers_with_multiple_countries FROM (
+    SELECT customer_key FROM fact_invoice_line JOIN dim_customer USING (customer_key)
+    WHERE NOT is_placeholder
+    GROUP BY customer_key HAVING COUNT(DISTINCT country_key) > 1
+) AS buyers;
+```
+
+Run from the repository root after following the README. The first command only uses synthetic data. The final two commands are full integration runs on the dedicated assessment database and replace the project warehouse in a transaction.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m api.database
+.\.venv\Scripts\python.exe -m pipeline.run
+.\.venv\Scripts\python.exe -m pipeline.run
+```
+
+All 21 tests passed in 3.57 seconds. The 16 original tests were unchanged. Five new tests check case and whitespace, canonical names, a continuous calendar, placeholder mapping, foreign keys, Decimal preservation, excess fractional digits and rollback. The rollback test puts a marker into each of six in-memory SQLite tables, forces validation to fail after replacement and checks that every marker survived. It does not simulate a server crash or deliberately fail the real MySQL warehouse.
+
+In MySQL Workbench select retail_sales_db and run [validation SQL](../sql/validation_queries.sql). Check the [two snapshots](../reports/DATABASE_VALIDATION.md), [timings](../reports/DATABASE_LOAD_SUMMARY.md) and [business totals](../RESULTS.md). SQL groups only rules with events. The report fills missing R6 with zero. This read-only query shows the run history.
+
+```sql
+SELECT run_id, status, raw_count, duplicate_count, rejected_count,
+       fact_count, event_count, duration_seconds, load_seconds
+FROM etl_run_log ORDER BY started_at;
+```
+
+The first run committed 1,033,031 lines and 456,342 events. SQL reported zero duplicates, orphans, invalid amounts, negative prices or future FX dates. The local audit SHA-256 matched Phase 2. The production checks compare exact decimal sums and March codes in ranking order. The comparison also includes signed units, Excel row sum and XOR of CRC32 identifiers. These are aggregate checks and do not establish byte-for-byte identity of every column.
+
 ## Phase 2 verification
 
-The repeat run passed in 144.23 seconds. Both runs produced the same stage counts, revenues, rankings and audit CSV SHA-256 digest `EA4EB301F0EE2612008237DD69A33E8D6FD631EB0B5F560BC11DA594FD56FE96`. The run ID and timing changed. This verifies local replacement only. MySQL repeat loading is untested.
+The repeat run passed in 144.23 seconds. Both runs produced the same stage counts, revenues, rankings and audit CSV SHA-256 digest `EA4EB301F0EE2612008237DD69A33E8D6FD631EB0B5F560BC11DA594FD56FE96`. The run ID and timing changed. This verifies local replacement only. See Phase 3 above for the separate MySQL check.
 
 Run from the repository root with the installed Python 3.10 virtual environment.
 
@@ -28,7 +73,7 @@ An independent CSV scan matched the 456,342 logged events to 436,208 distinct so
 | Zero prices | 6,202 | 188 | 6,014 |
 | Negative prices | 5 | 0 | 5 |
 
-These categories overlap. All five price rejections also had an R3 event. All 3,393 write-offs had an R5 zero-price event. The final count is 1,067,371 minus 34,335 minus 5, or 1,033,031. The two results files matched byte for byte, as did the execution summary and ignored log. Database and API reconciliation remain pending.
+These categories overlap. All five price rejections also had an R3 event. All 3,393 write-offs had an R5 zero-price event. The final count is 1,067,371 minus 34,335 minus 5, or 1,033,031. The two results files matched byte for byte, as did the execution summary and ignored log. The API remains pending.
 
 ## Phase 1 checks (completed)
 

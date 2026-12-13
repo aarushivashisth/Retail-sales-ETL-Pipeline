@@ -1,8 +1,19 @@
 # The Pipeline in Simple Words
 
+## How the data reaches MySQL in Phase 3
+
+A data warehouse stores history in a form that makes questions easier to answer. Imagine asking how much product 22423 sold in March 2011. The fact table holds the numbers for each line. A dimension describes one thing about a line. Four dimensions answer who, what, where and when. Draw them around the fact table and you have a star schema. A single place for each product name keeps spelling differences from splitting a sales total.
+
+1. A primary key identifies one row. A business key comes from the data, such as stock code 22423. We give that product a short integer called a surrogate key. Each sale stores this number as a foreign key. MySQL checks that it points to a real dimension row.
+2. An index keeps keys in an ordered structure. MySQL can look up the date range 20110301 to 20110331 instead of checking every month. Extra indexes take space and slow down inserts. We index the fields we expect to search or join.
+3. Python Decimal and MySQL DECIMAL keep decimal digits. For example, a GBP amount with three places times a four-place rate can need seven places. We keep those digits until after summing.
+4. SQLAlchemy opens a connection and controls the transaction. PyMySQL sends the SQL and values to MySQL. We hand it up to 5,000 rows at a time. That reduces calls and avoids building a second list of a million lines.
+5. A transaction is one unit of work. We remove the old facts before their parents, then add the new parents before the facts. We check the new numbers while we can still undo the changes. Commit makes the whole change permanent. Rollback cancels the changes, including the deletes.
+6. Idempotency means that repeating the job with the same workbook leaves the same warehouse results. Full replacement prevents old sales piling up. A unique source address also stops a second copy of the same address in one load. Each run still adds a history entry.
+
 ## Walking through the Phase 2 run
 
-Extract means reading the inputs. Transform means making the rows useful and checking the result. Load will mean writing them to MySQL. Today the command stops at local reports.
+Extract means reading the inputs. Transform means making the rows useful and checking the result. Phase 2 produced the local results used to check the MySQL load.
 
 1. `transactions` uses pandas with openpyxl. Excel row 1 holds headings, so the first sale has the address `Year 2009-2010:2`. The same row number on sheet two gets a different address. concat stacks the sheets. The original workbook stays available for checking.
 2. **R1** `deduplicate` compares all eight original columns. If we compared the address too, every copy would look unique. It records both addresses and keeps the first line so repeated sales do not inflate totals.
@@ -52,9 +63,9 @@ These are illustrations of the assessment rules.
 7. **R7, USD conversion.** Use the rate on the invoice date. If the date is a weekend with no rate, use the latest earlier rate and record that rate's date. Never take tomorrow's rate for today's sale.
 8. **R8, country and region.** Use the provided mapping. If it says `Unknown`, keep `Unknown`. Do not guess or remove the row.
 
-## Why MySQL and FastAPI are planned
+## How MySQL fits with a future API
 
-MySQL will store cleaned sales in organized tables. Fact and dimension tables make it easier to answer questions such as monthly revenue and top products. FastAPI will expose selected database queries as HTTP endpoints. The database should do the grouping and totals so the API does not load every sales line into Python.
+MySQL stores cleaned sales in organized tables. Fact and dimension tables make it easier to answer questions such as monthly revenue and top products. FastAPI will expose selected database queries as HTTP endpoints. The database should do the grouping and totals so the API does not load every sales line into Python.
 
 ## Planned flow
 
@@ -76,6 +87,6 @@ flowchart LR
 
 - **Phase 1, setup and exploration (completed).** We inspected the source files, protected credentials and private inputs, measured raw data characteristics, and manually verified the MySQL connection to `retail_sales_db`.
 - **Phase 2, ETL and data quality.** Apply the eight rules, test, validate and report locally.
-- **Phase 3, MySQL design and loading.** Create tables and load data safely so reruns do not duplicate rows. Planned.
+- **Phase 3, MySQL design and loading.** Create tables and load data safely so reruns do not duplicate rows.
 - **Phase 4, FastAPI.** Build and verify the requested read-only API endpoints. Planned.
 - **Phase 5, quality and submission.** Extend tests and validation, add CI, reconcile results and finish documentation. Planned.

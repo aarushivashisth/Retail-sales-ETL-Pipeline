@@ -1,6 +1,6 @@
-# Phase 2 transformation results
+# Phase 3 transformation results
 
-Validated local run `3748d1a282b44fb689634670ad3653b6`. Awaiting MySQL and API reconciliation.
+MySQL reconciled for run `3a0365e9dbaf4b259d6f47cddbeaab6f`. API verification pending Phase 4.
 
 Counts reflect each processing stage. R4 excludes lines from product revenue only.
 R5 keeps free samples and rejects negative prices. One row can generate several events.

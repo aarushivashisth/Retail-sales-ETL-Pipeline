@@ -1,5 +1,9 @@
 # AI Assistance
 
+## Phase 3
+
+Codex reviewed the assessment, transformation rules and reports, inspected the selected database, profiled decimal ranges and code variants, and implemented the schema, loader, SQL reconciliation, reports, synthetic tests and documentation. It used the project environment for testing and live warehouse verification. The comparison evidence comes from MySQL execution history. Review the transaction boundary and revenue filters before presenting the work. API and CI are outside this phase.
+
 ## Phase 2
 
 Codex read the assessment and Phase 1 work, drafted the extraction, cleaning, validation, audit, reporting and test modules, and updated the documentation. It ran the project commands with the existing virtual environment, addressed a pandas warning, compared output files and independently counted audit events by source identifier. Revenue definitions follow the project choices in ASSUMPTIONS.md. The figures come from the local workbook run. No database load, API, CI or publication was performed.

@@ -40,3 +40,26 @@ The local issues CSV uses the three source fields, Invoice and StockCode to loca
 | `non_product_codes.csv` | `stock_code`, `reason`, `treatment` | Identify postage, fees, or adjustments that are not products. |
 
 Phase 1 records actual dtypes, missing counts, and reference row counts in `reports/DATA_EXPLORATION.md`.
+
+## MySQL warehouse fields
+
+All seven tables use InnoDB and utf8mb4_0900_bin. See [schema](../sql/schema.sql) for the complete column order and constraints.
+
+| Table | Primary key | Grain and fields |
+|---|---|---|
+| dim_customer | customer_key | One unique integer customer_id. is_placeholder identifies -1. |
+| dim_product | product_key | One exact text stock_code. canonical_description uses the most frequent nonblank title. is_non_product and optional non_product_reason come from R4. |
+| dim_country | country_key | One country_raw. country_name and region follow R8. |
+| dim_date | date_key | One calendar_date (DATE). Day, month number and name, quarter, year, year-month, ISO weekday and weekend are calendar attributes. |
+| fact_invoice_line | fact_key | Unique source_id with source_sheet and excel_row. Four required dimension keys reference the primary keys above. invoice_number is text. invoice_timestamp is DATETIME(6). original_description can be null. Signed INT quantity, DATE fx_rate_date, amounts and flags follow Phase 2. |
+| data_quality_issue | issue_key | One event per source_id, rule_number and issue_type. Retains the source address, invoice, stock code, classification, reason, action_taken and two text values. Empty corrected_value means no replacement. |
+| etl_run_log | run_id | One UUID in hex per attempt. UTC times, elapsed and load seconds, status, raw, duplicate, rejected, transformed fact and event counts, sanitized error and SQL validation JSON. Failed attempts can have partial counts. |
+
+| Column | Observed min | Observed max | Observed scale | SQL type |
+|---|---:|---:|---:|---|
+| unit_gbp | 0 | 38970 | 3 | DECIMAL(16,4) |
+| gross_gbp | -168469.60 | 168469.60 | 3 | DECIMAL(20,4) |
+| fx_rate | 1.4269 | 1.6687 | 4 | DECIMAL(12,6) |
+| gross_usd | -264295.108480 | 264295.108480 | 7 | DECIMAL(28,10) |
+
+USD allows the combined GBP and FX fractional widths. Excess scale fails before loading. Strict mode rejects overflow. SQL checks each stored multiplication and compares exact totals before formatting cents.

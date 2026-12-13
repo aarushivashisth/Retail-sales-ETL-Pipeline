@@ -1,5 +1,26 @@
 # Development Journal
 
+## Phase 3 work
+
+I checked the assessment against the Phase 2 code. A leading C decides cancellation, cash customers keep their sales, zero prices stay visible and product totals exclude listed codes. No cleaning rule needed a change. I kept the workbook as the raw copy.
+
+```powershell
+.\.venv\Scripts\python.exe -m api.database
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pipeline.run
+Get-FileHash data/processed/issues.csv
+.\.venv\Scripts\python.exe -m pipeline.run
+```
+
+- The sandbox could not start the base Python. Approved access to the existing interpreter worked. MySQL 8.0.45 showed an empty retail_sales_db before setup.
+- The database default ignores case. A comparison with utf8mb4_0900_bin returned false for M equal to m. I used this collation because codes such as 85099B have case variants and one code contains surrounding whitespace.
+- I checked the largest fractional widths before writing the schema. GBP used three places and rates used four. SQL kept room for ten USD places. The loader checks widths before deleting anything.
+- The first synthetic rollback test failed because Windows expanded the fixture's CSV line endings and the mock issue table used the fact width. I wrote the fixture with newline translation off and gave events 13 columns. The real CSV writer already handled Windows correctly. All 21 tests then passed.
+- The first complete load took 206.285 seconds inside a 394.19 second run. Python used about 640 MiB during a fact insert sample, below its peak of about 1.05 GiB. I kept the 5,000-row batch. SQL found 436,208 affected addresses across 456,342 events. The file hash matched the earlier local result.
+- I repeated the command with unchanged files. This is a harder test than loading an empty database because MySQL must delete old rows and keep enough information to undo those deletes.
+
+- The second run took 996.27 seconds including 833.034 seconds of loading. During the long first DELETE, a read-only progress check showed 406,906 rows modified and an active transaction. I let it finish. Both snapshots matched, including 1,033,031 distinct facts and 456,342 events. The log grew to two entries. This is the evidence for idempotency.
+
 ## Phase 2 work
 
 ### Commands run from the repository root

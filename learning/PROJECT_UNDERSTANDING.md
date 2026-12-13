@@ -1,5 +1,21 @@
 # Understanding the Retail Pipeline
 
+## Phase 3 code map
+
+Follow a line from the workbook through the files below.
+
+| File | What to look for |
+|---|---|
+| sql/schema.sql | Creates tables if missing. The fact needs four matching parents. Each audit event only needs a source address because a rejected line has no fact. |
+| pipeline/run.py | main starts a log entry, runs the rules, calls calculate for Python totals, starts the refresh and publishes the reports. metrics gives the same human-readable totals to the original tests. |
+| pipeline/load.py | initialize checks the database and table ownership. start_run saves the attempt. descriptions counts names and keeps the first alphabetical winner. dimensions builds four small lists. facts uses dictionaries to find keys and yields one tuple at a time. insert_batches takes a group of tuples. refresh controls the transaction. finish updates the log. |
+| sql/validation_queries.sql | COUNT checks sizes. LEFT JOIN keeps facts visible even if a parent is missing. SUM adds eligible signed money. GROUP BY combines rows for the same rule or stock code. ORDER BY ranks exact amounts before LIMIT takes five. |
+| pipeline/database_validation.py | reconcile runs those SQL queries. check raises Mismatch if a result differs from Python. It returns a small snapshot containing counts, totals and rankings. |
+| pipeline/database_reports.py | database_reports reads two successful snapshots and makes the comparison table. The report uses the values saved in MySQL. |
+| tests/test_load.py | Small examples check names, dates, keys, money and a failure after inserts. SQLite is a temporary in-memory database used only for the rollback test. |
+
+Start with reports/DATABASE_LOAD_SUMMARY.md to see how long inserts and deletes took. Look at reports/DATABASE_VALIDATION.md for the two columns of evidence. Compare the same measure across runs. A changing run ID is expected. A changing source count with the same file needs investigation.
+
 ## Phase 2 code map
 
 Start with `pipeline/run.py`. Each module has one main job.
