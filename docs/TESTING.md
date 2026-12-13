@@ -1,5 +1,21 @@
 # Testing and Verification
 
+## Phase 5 verification
+
+| Check | Actual result | Scope |
+|---|---|---|
+| `python -m pytest -q` on Windows, Python 3.10.0 | 44 passed in 6.14 s | Original 42 plus extreme months and oversized IDs |
+| Temporary copy of api, pipeline, sql and tests with the same interpreter and installed dependencies | 44 passed in 4.89 s | No .env, data directory or live database needed |
+| `python -m pip check` | No broken requirements | Existing environment only |
+| `python -m api.database` | SELECT 1 returned 1 in retail_sales_db | Connection only |
+| `python -m tests.verify_api` | All comparisons and statuses passed | Read-only TestClient requests with MySQL, including both monthly comparisons |
+| Full warehouse replacement | Two historical loads matched | No Phase 5 refresh |
+| [GitHub Actions](../.github/workflows/ci.yml) | Pending | Ubuntu, Python 3.10, pip cache keyed by requirements, 10-minute timeout, read-only contents |
+
+Each pytest run emitted one Starlette TestClient deprecation warning for the AnyIO BlockingPortal alias. No warning was suppressed. SQLite tests use synthetic tables and adapt driver syntax for rollback. They cannot establish MySQL precision, server crash recovery or production performance. No fresh dependency installation, Linux execution, production load test or real crash test was performed locally.
+
+Pushes to main, PRs targeting main and manual dispatch install requirements and run pytest. The separate verify_api module is outside pytest discovery. CI excludes private inputs, warehouse refresh and live verification. Earlier test counts below are historical.
+
 ## Phase 4 API
 
 Run `.\.venv\Scripts\python.exe -m pytest -q` with no workbook or database. The 21 original cases and 21 API cases passed. tests/test_api.py executes route SQL on small SQLite tables through a dependency override. It checks tied timestamps, numeric row order, case variants, exclusions, December rollover, limits, invalid inputs and empty sets. Injected exceptions test sanitized 503 and 500 responses.
@@ -101,4 +117,4 @@ git check-ignore -v .env .venv\Scripts\python.exe data\raw\online_retail_II.xlsx
 
 The database command requires a manually configured `.env` and an available MySQL server. It performs only read-only `SELECT` statements. The exploration command requires the original Excel workbook and all three reference CSVs at the documented paths.
 
-Phase 1 used manual checks. Phase 2 added the automated tests and validation described above. CI remains pending.
+Phase 1 used manual checks. Phase 2 added the automated tests and validation described above. The workflow is now configured. Remote execution remains pending.

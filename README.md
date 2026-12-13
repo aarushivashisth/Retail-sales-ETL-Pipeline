@@ -1,11 +1,109 @@
 # Retail Sales ETL Pipeline
 
-## Start the local API
+A UK wholesaler needs reliable sales totals across two overlapping years of invoices. This project combines both Online Retail II worksheets, separates cancellations from inventory losses, and converts GBP to USD using historical rates. Each correction or rejection can be traced to a sheet and row. Five read-only FastAPI routes serve the validated MySQL snapshot.
 
-For a new installation follow Inputs, Local setup, MySQL connection check and Run the complete pipeline below first. With a populated warehouse and configured local .env, skip the refresh. From the project root run
+## Architecture and repository
+
+```text
+Original workbook + three CSVs
+            |
+     pandas / openpyxl  -->  R1 to R8  -->  local audit CSV
+                                 |
+                       Python validation
+                                 |
+                  SQLAlchemy / PyMySQL batches
+                                 |
+                MySQL 8 InnoDB + SQL reconciliation
+                         |                   |
+                 FastAPI / Uvicorn     Markdown reports
+```
+
+| Location | Purpose |
+|---|---|
+| [pipeline](pipeline) | Extraction, cleaning, validation, load and reports |
+| [sql](sql) | [Table definitions](sql/schema.sql) and [validation queries](sql/validation_queries.sql) |
+| [api](api) | Connections, routes, SQL and Pydantic response models |
+| [tests](tests) | Offline pytest suite and separate live verifier |
+| [reports](reports) | [Assessment audit](reports/ASSESSMENT_COMPLIANCE.md), [submission checklist](reports/SUBMISSION_CHECKLIST.md) and run evidence |
+| [docs](docs) and [learning](learning) | [Architecture](docs/ARCHITECTURE.md), [data dictionary](docs/DATA_DICTIONARY.md) and [walkthrough](learning/PIPELINE_EXPLAINED.md) |
+
+## Setup
+
+From the clone root use Python 3.10. PowerShell commands below assume the virtual environment is active after setup.
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+py -3.10 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m pytest -q
+```
+
+If activation is blocked, replace `python` with `.\.venv\Scripts\python.exe` after creating the environment. On Linux or macOS use `python3.10 -m venv .venv` and `source .venv/bin/activate`, then the same install and test commands. Offline tests can run at this point.
+
+## Inputs
+
+Download the original two-sheet workbook from [Online Retail II on Kaggle](https://www.kaggle.com/datasets/mashlyn/online-retail-ii-uci). Obtain the three matching CSVs from the assessment organizer. Keep both worksheets unchanged. Put them in these local paths:
+
+- `data/raw/online_retail_II.xlsx`
+- `data/reference/country_region.csv`
+- `data/reference/fx_rates_gbp_usd.csv`
+- `data/reference/non_product_codes.csv`
+
+The workbook and recruiter-provided reference files are excluded from Git because this repository is public and redistribution permission has not been established. Reviewers should place their authorized copies at the paths above. The assessment PDF is also excluded.
+
+Create missing directories with `New-Item -ItemType Directory -Force -Path data/raw,data/reference` or `mkdir -p data/raw data/reference`. The unchanged workbook is the raw archive. Optional `python -m pipeline.explore` produces [pre-cleaning counts](reports/DATA_EXPLORATION.md).
+
+## Prepare MySQL
+
+Use MySQL 8.0.17 or newer with InnoDB, strict mode and foreign keys enabled. In a MySQL client create a dedicated database.
+
+```sql
+CREATE DATABASE IF NOT EXISTS retail_sales_db CHARACTER SET utf8mb4;
+```
+
+Use a local account with CREATE, REFERENCES, SELECT, INSERT, UPDATE and DELETE on this database. Copy the template once with PowerShell or use `cp -n .env.example .env` on Unix.
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Edit the ignored `.env` locally. Set DB_HOST, DB_PORT, DB_USER and DB_PASSWORD and keep DB_NAME set to `retail_sales_db`. Existing shell variables take precedence. Run `python -m api.database` to check the connection and selected database. If your server requires RSA authentication without TLS, install `python -m pip install "PyMySQL[rsa]==1.1.1"` locally.
+
+## Run the complete ETL
+
+**Skip this step when reviewing an already populated warehouse.** The command creates missing tables and replaces the current snapshot. Use one writer and allow space for undo logs.
+
+```powershell
+python -m pipeline.run
+```
+
+The default batch size is 5,000. The first run took about 6½ minutes and the repeat about 16½ minutes including deletes. Check the [latest attempt](reports/ETL_RUN_SUMMARY.md) against the run ID in [RESULTS.md](RESULTS.md). Detailed events and the latest log stay in ignored `data/processed/`.
+
+Each retained invoice line in `fact_invoice_line` references customer, product, country and date dimensions. The refresh replaces these five tables and `data_quality_issue` within one transaction. A failed reconciliation rolls back the replacement. Schema setup happens separately and `etl_run_log` preserves attempts. Reports publish after commit. [Two loads](reports/DATABASE_LOAD_SUMMARY.md) matched on [all compared measures](reports/DATABASE_VALIDATION.md).
+
+## Cleaning and business metrics
+
+1. **R1** keeps the first exact match across eight fields. **R2** flags C invoices as cancellations and other negative quantities as write-offs.
+2. **R3** groups cash under -1 and excludes it from buyer analysis. **R4** flags listed charges case-insensitively and excludes them from product revenue.
+3. **R5** keeps free samples and rejects negative prices. **R6** multiplies signed quantity by GBP unit price using Decimal.
+4. **R7** records the same-day or latest earlier FX rate and date. **R8** maps geography and keeps both Unknown mappings.
+
+Net sales include signed cancellations, cash and eligible charges. Write-offs and samples are excluded. Invoices count distinct eligible identifiers. Units sum signed eligible product quantities. Rankings use unrounded product USD. Money rounds once after aggregation. See [assumptions](ASSUMPTIONS.md) for geography and tie handling.
+
+## Verified snapshot
+
+Of 1,067,371 lines, 34,335 duplicate copies and five negative prices were rejected. The 1,033,031 facts include 5,942 known buyers plus one placeholder. 456,342 audit events cover 436,208 source rows.
+
+| Measure | GBP | USD |
+|---|---:|---:|
+| Overall net sales | 19,014,209.84 | 30,014,787.73 |
+| Product-only net sales | 18,932,945.36 | 29,888,761.09 |
+| December 2010 net sales | 746,723.61 | 1,169,989.72 |
+
+## Start the local API
+
+```powershell
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
 Optionally append `--reload` for development. Open [Swagger UI](http://127.0.0.1:8000/docs) to try requests, [ReDoc](http://127.0.0.1:8000/redoc) for reference or [OpenAPI JSON](http://127.0.0.1:8000/openapi.json) for the schema. Stop with Ctrl+C. Keep this unauthenticated service local.
@@ -32,74 +130,16 @@ curl.exe "http://127.0.0.1:8000/data-quality/summary"
 
 - Quality returns by_rule, total_events and affected_source_rows. See [verified responses for all routes](reports/API_VERIFICATION.md). Money uses two-place decimal strings. Empty rankings and periods return HTTP 200 with `[]`.
 
-Missing or reserved customers return 404 with `{"detail":"Customer not found"}`. Invalid parameters return 422, database unavailability 503 and unexpected errors 500. Run offline tests first. The optional second command checks the populated assessment snapshot without starting Uvicorn.
+Missing or reserved customers return 404 with `{"detail":"Customer not found"}`. Invalid parameters return 422, database unavailability 503 and unexpected errors 500.
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m tests.verify_api
-```
+On Linux or macOS replace `curl.exe` with `curl`.
 
-One pipeline command processes both Online Retail II sheets through R1 to R8 and refreshes a validated MySQL star schema. FastAPI reads the resulting snapshot.
+## Testing and continuous integration
 
-## Inputs
+[GitHub Actions](.github/workflows/ci.yml) runs `python -m pytest -q` on Ubuntu with Python 3.10 for pushes and pull requests to main and manual dispatch. It installs requirements with pip caching. Synthetic files and SQLite exercise transformations, rollback and route SQL. Remote execution is pending for this revision.
 
-Download the original two-sheet workbook from [Online Retail II on Kaggle](https://www.kaggle.com/datasets/mashlyn/online-retail-ii-uci). Obtain the three matching CSVs from the assessment organizer. Keep both worksheets unchanged. Put them in these local paths:
+Run `python -m tests.verify_api` separately with the loaded assessment database. It uses TestClient and live SQL without a running web server. CI skips this check and full ETL. Production load and MySQL crash recovery remain untested. See [testing scope](docs/TESTING.md).
 
-- `data/raw/online_retail_II.xlsx`
-- `data/reference/country_region.csv`
-- `data/reference/fx_rates_gbp_usd.csv`
-- `data/reference/non_product_codes.csv`
+## AI assistance
 
-The workbook and recruiter-provided reference files are excluded from Git because this repository is public and redistribution permission has not been established. Reviewers should place their authorized copies at the paths above. The assessment PDF is also excluded.
-
-## Local setup
-
-Use Python 3.10 and PowerShell from the repository root.
-
-```powershell
-py -3.10 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-The project environment was created with Python 3.10.0. If PowerShell does not resolve the `py` launcher, use the installed Python 3.10 executable to create `.venv`.
-
-## Explore the source data
-
-```powershell
-.\.venv\Scripts\python.exe -m pipeline.explore
-```
-
-This reads both required sheets, inspects the reference files, and writes preliminary statistics to `reports/DATA_EXPLORATION.md`. It does not apply cleaning rules or persist modified records.
-
-## MySQL connection check
-
-Copy `.env.example` to `.env`, then fill in the local credentials yourself. The existing database must be named `retail_sales_db`. The connection check runs only `SELECT 1` and `SELECT DATABASE()`.
-
-```powershell
-if (-not (Test-Path .env)) { Copy-Item .env.example .env } else { Write-Host ".env already exists; leaving it unchanged." }
-# Edit .env locally, then run:
-.\.venv\Scripts\python.exe -m api.database
-```
-
-The `.env` file is ignored by Git. Never place credentials in source control or terminal output.
-
-## Run the complete pipeline
-
-On the assessment machine the empty load took 6 min 34 s. The repeat took 16 min 36 s including transactional deletes. Both committed 1,033,031 facts and 456,342 audit events. Allow extra time for a repeat, especially while the terminal shows “Clearing”.
-
-Use MySQL 8.0.17 or newer with InnoDB, strict SQL mode and foreign keys enabled. On a fresh server, have the database administrator create the dedicated schema before the connection check.
-
-```sql
-CREATE DATABASE IF NOT EXISTS retail_sales_db CHARACTER SET utf8mb4;
-```
-
-Use a local account with CREATE, REFERENCES, SELECT, INSERT, UPDATE and DELETE rights scoped to this database. Allow disk space for the existing data, replacement rows and undo log. Keep one writer at a time. The command initializes [the seven tables](sql/schema.sql) automatically. It replaces the six warehouse and audit tables' contents on every successful run and preserves execution history.
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m pipeline.run
-```
-
-With the environment active, use `python -m pipeline.run`. The optional `--batch-size 5000` controls the number of rows per driver call (1 to 50,000). Workbook parsing takes several minutes before insert progress appears. Check [execution status](reports/ETL_RUN_SUMMARY.md) and [results](RESULTS.md) by run ID. The ignored files `data/processed/issues.csv` and `latest.log` are local audit details and latest attempt status.
-
-Repeat the pipeline with unchanged inputs to compare the two latest successful SQL snapshots in [load summary](reports/DATABASE_LOAD_SUMMARY.md) and [validation](reports/DATABASE_VALIDATION.md). Open [validation queries](sql/validation_queries.sql) in MySQL Workbench with retail_sales_db selected to verify independently. See [architecture](docs/ARCHITECTURE.md), [decisions](ASSUMPTIONS.md), [tests](docs/TESTING.md) and [learning notes](learning/PIPELINE_EXPLAINED.md).
+Codex assisted with design, implementation, tests, review and documentation. [AI usage](docs/AI_USAGE.md) describes each phase.

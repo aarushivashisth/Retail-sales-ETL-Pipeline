@@ -108,6 +108,22 @@ def test_bad_period(client, period):
     assert client.get("/kpis/monthly?" + period).status_code == 422
 
 
+def test_month_boundaries(client):
+    for month in ("0000-12", "10000-01", "2011-00", "2011-12%0A"):
+        assert client.get(f"/products/top?month={month}").status_code == 422
+        assert client.get(f"/kpis/monthly?start={month}&end=9999-12").status_code == 422
+        assert client.get(f"/kpis/monthly?start=0001-01&end={month}").status_code == 422
+    # The exclusive upper bound is an integer key, so December 9999 is safe.
+    response = client.get("/kpis/monthly?start=0001-01&end=9999-12")
+    assert response.status_code == 200
+    assert [row["month"] for row in response.json()] == ["2010-12", "2011-01"]
+    assert client.get("/products/top?month=9999-12").json() == []
+
+
+def test_customer_outside_mysql_int(client):
+    assert client.get("/customers/99999999999999999999/summary").status_code == 422
+
+
 def test_events(client):
     assert client.get("/data-quality/summary").json() == {
         "by_rule": {"R1":1, "R2":1, "R3":1, "R4":0, "R5":0, "R6":0, "R7":0, "R8":0},

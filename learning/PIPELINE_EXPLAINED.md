@@ -1,5 +1,19 @@
 # The Pipeline in Simple Words
 
+## Follow one sale from Excel to a response
+
+Start with the untouched two-sheet workbook. The other three files tell us which codes are charges, how many dollars a pound bought on each trading day and how countries group into regions. `python -m pipeline.run` opens a run log, checks these lookups, reads both sheets and gives every line an address such as `Year 2009-2010:2`.
+
+Take the **synthetic Sunday test**. Three units cost GBP 0.10 each. R1 keeps a single copy. R2 finds a normal positive sale. R3 keeps buyer 123. R4 recognizes a product. R5 accepts the positive price. R6 gives GBP 0.30. On Sunday 6 March 2011, R7 uses Friday's test rate of 1.5 and records Friday's date. That gives USD 0.45. Monday's 1.9 is in the future. R8 maps UK to United Kingdom and Europe in this fixture. The fallback produces an audit event even though the sale is valid.
+
+Next, Python checks the counts and arithmetic inputs. The loader sends batches of rows to MySQL. Each line points to four descriptions of the sale — who, what, where and when. SQL recalculates checks before commit. A mismatch rolls back the replacement. Repeating the same inputs produced the same measured totals while adding a new run log entry.
+
+A browser asks FastAPI for a month. MySQL groups the eligible rows and sends back small totals. For example, December 2010 had 1,885 eligible invoices and 341,554 net product units.
+
+## What happens on GitHub?
+
+The workflow is a recipe for a temporary Ubuntu machine. A push to main, a pull request into main or a manual start tells it to install Python 3.10 and the requirements, then run pytest. The test above creates its own data. Other tests use SQLite to check rollback and responses. The job has no workbook or MySQL service. A successful run would establish that these examples passed on that commit. Use the separate MySQL verifier to check actual sales.
+
 ## Phase 4 API
 
 An API is a way for one program to ask another for information. REST is a style of designing these conversations around resources and standard HTTP methods. GET reads information. POST commonly submits new data. This project only needs GET.
@@ -72,7 +86,7 @@ These are illustrations of the assessment rules.
 
 1. **R1, exact duplicates.** If the same complete invoice line appears twice, keep the first and report the extra copy. A difference in even one business field keeps both lines.
 2. **R2, cancellations and negative quantities.** Invoice `C536379` is a cancellation because its invoice starts with `C`. Quantity `-2` on invoice `536380` is a negative-quantity line on a normal invoice, so flag it separately as a stock write-off.
-3. **R3, missing customer IDs.** Keep a line whose `Customer ID` is blank because it can be a cash sale. Later, use one placeholder customer for storage and exclude that placeholder from per-customer counts.
+3. **R3, missing customer IDs.** Keep a line whose `Customer ID` is blank because it can be a cash sale. Use one placeholder customer for storage and exclude that placeholder from per-customer counts.
 4. **R4, non-product codes.** If `StockCode` is `post` and the reference list contains `POST`, match without case sensitivity. Keep and mark the line, then leave it out of product revenue.
 5. **R5, odd prices.** Keep a line priced at `0` as a free sample but do not count it as revenue. Reject and log a line priced at `-1.00`.
 6. **R6, line total.** Multiply quantity by unit price. For example, `3 × £2.50 = £7.50`. Use decimal money types and round to two decimal places only at the end.
@@ -105,4 +119,4 @@ flowchart LR
 - **Phase 2, ETL and data quality.** Apply the eight rules, test, validate and report locally.
 - **Phase 3, MySQL design and loading.** Create tables and load data safely so reruns do not duplicate rows.
 - **Phase 4, FastAPI.** All five read-only endpoints passed live verification.
-- **Phase 5, quality and submission.** Extend tests and validation, add CI, reconcile results and finish documentation. Planned.
+- **Phase 5, quality and submission.** Local verification and documentation completed. GitHub execution is pending.

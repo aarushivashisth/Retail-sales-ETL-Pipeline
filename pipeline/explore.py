@@ -58,16 +58,15 @@ def explore(
     if not workbook_path.is_file():
         raise FileNotFoundError(f"Workbook not found: {workbook_path}")
 
-    excel = pd.ExcelFile(workbook_path, engine="openpyxl")
-    sheet_names = excel.sheet_names
-    missing_sheets = [name for name in EXPECTED_SHEETS if name not in sheet_names]
-    if missing_sheets:
-        raise ValueError(
-            f"Workbook is missing required sheets {missing_sheets!r}. "
-            f"Actual sheets: {sheet_names!r}"
-        )
-
-    sheets = {name: pd.read_excel(excel, sheet_name=name) for name in EXPECTED_SHEETS}
+    with pd.ExcelFile(workbook_path, engine="openpyxl") as excel:
+        sheet_names = excel.sheet_names
+        missing_sheets = [name for name in EXPECTED_SHEETS if name not in sheet_names]
+        if missing_sheets:
+            raise ValueError(
+                f"Workbook is missing required sheets {missing_sheets!r}. "
+                f"Actual sheets: {sheet_names!r}"
+            )
+        sheets = {name: pd.read_excel(excel, sheet_name=name) for name in EXPECTED_SHEETS}
     for name, frame in sheets.items():
         if list(frame.columns) != EXPECTED_COLUMNS:
             raise ValueError(

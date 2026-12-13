@@ -111,9 +111,10 @@ def main():
         summary_db, validation = database_reports(engine, run_id)
         publish(REPORTS / "DATABASE_LOAD_SUMMARY.md", summary_db)
         publish(REPORTS / "DATABASE_VALIDATION.md", validation)
-        report = f"""# Phase 3 transformation results
+        report = f"""# Retail sales results
 
-MySQL reconciled for run `{run_id}`. See reports/API_VERIFICATION.md for the separately tested API snapshot.
+MySQL reconciled for run `{run_id}`. This command does not verify the API.
+The historical reports/API_VERIFICATION.md applies only to its recorded run.
 
 Counts reflect each processing stage. R4 excludes lines from product revenue only.
 R5 keeps free samples and rejects negative prices. One row can generate several events.

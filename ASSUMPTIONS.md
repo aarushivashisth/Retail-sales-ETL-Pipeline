@@ -1,4 +1,10 @@
-# Assumptions and Open Decisions
+# Assumptions and decisions
+
+## Final API boundaries
+
+R3 uses a signed MySQL INT. Positive IDs up to 2,147,483,647 are valid inputs. Unknown IDs in range and the reserved -1 return 404. Other invalid IDs return 422.
+
+R6 and R7 use four-digit calendar years 0001 through 9999. Valid months beyond the data return no rows. The exclusive bound after 9999-12 is the integer 100000101, never a date passed to MySQL. The phase headings below record when decisions were made.
 
 ## Phase 4 reporting decisions
 
@@ -7,7 +13,7 @@ Part 4 specifies metrics and routes. These definitions resolve details left open
 - R2 and R5. Count distinct invoice_number among sales_eligible lines in each group. Signed cancellations count for spend, invoice counts and first and last dates. Write-offs and free samples contribute nothing. Buyers with retained history but no eligible sales get null dates and zero totals.
 - R3 and R8. Exclude -1 from individual results. Include cash in monthly and product reporting. Use the latest retained line for geography even if ineligible for spend, with descending timestamp, source sheet and numeric Excel row. Monthly region uses line geography. An invoice spanning two regions counts once in each filtered result and once overall per month. Region names are case-sensitive, including Unknown. Omission means all regions.
 - R4. Eligible charges count toward spend, sales and invoice counts. Net units sum signed product_eligible quantities only. Product rankings use the same flag.
-- R6 and R7. Sum stored exact amounts, round once in MySQL and serialize Decimal as fixed two-place strings. Rank before rounding. Use inclusive calendar months, omit months without eligible lines and return empty lists for no matches. Limit rankings to 100 rows by default policy with 10 returned when omitted.
+- R6 and R7. Sum stored exact amounts, round once in MySQL and serialize Decimal as fixed two-place strings. Rank before rounding. Use inclusive calendar months, omit months without eligible lines and return empty lists for no matches. Default to 10 products and cap the limit at 100.
 - R1 through R8. Count audit events independently of facts. Show zero for absent rules and count affected source IDs once across rules.
 
 ## Phase 2 decisions
@@ -31,17 +37,17 @@ This file records choices where the assessment leaves room for interpretation. N
 
 - The workbook must retain both sheets, named `Year 2009-2010` and `Year 2010-2011`. Phase 1 reads them without modifying the original workbook.
 - FX exploration treats a date as covered when it has a same-day rate or any earlier rate. Actual conversion must select the most recent prior rate and record its source date, as R7 specifies.
-- Preliminary duplicate reporting counts extra copies beyond the first occurrence across all original eight columns. R1 implementation and result reporting will be verified against the assessment wording before use.
-- The assessment says two country values map to `Unknown`. The reference file and raw country values will be inspected in the exploration report. The mapping will be followed without guessing.
+- Preliminary duplicate reporting counts extra copies beyond the first occurrence across all original eight columns. R1 implementation and result reporting were verified in Phase 2.
+- The assessment says two country values map to `Unknown`. The reference file and raw country values were inspected in the exploration report. The mapping will be followed without guessing.
 - The assessment asks for the number of invoices. Phase 4 resolves this as distinct eligible identifiers.
 
 ## Data-specific findings
 
 - All raw non-null country values in the workbook have a key in `country_region.csv`. `European Community` and `Unspecified` map to `Unknown`, matching the assessment's note that two values do so.
 - The supplied reference tables have no repeated keys under `country_raw`, `rate_date`, and `stock_code`, respectively, and no conflicting duplicate keys.
-- Every valid invoice date has an exact FX rate or at least one rate before it. The exploration report counts source rows with historical coverage. Actual conversion still needs a validated prior-rate lookup in R7.
+- Every valid invoice date has an exact FX rate or at least one rate before it. The exploration report counts source rows with historical coverage. R7 implements that backward lookup.
 - The FX reference date range extends through 2012-01-31, after the latest observed invoice date of 2011-12-09. Future rates must not be used for conversion.
-- The preliminary exact-duplicate statistic is 34,335 extra copies beyond the first occurrence. Final R1 reporting should use the same explicit definition and be checked after implementing the rule.
+- The preliminary exact-duplicate statistic is 34,335 extra copies beyond the first occurrence. R1 confirmed that count.
 - The workbook contains 4,382 blank descriptions. No treatment decision is made in Phase 1 because the assessment does not prescribe one.
 
 ## Phase 3 warehouse decisions
@@ -50,7 +56,7 @@ Read-only checks after the first commit found 13 known customers with more than 
 
 - R1 uses sheet and Excel row as a stable address for this fixed workbook. The source workbook remains the raw audit copy. Integer surrogate keys are regenerated deterministically for each full snapshot. Use business keys when comparing different workbooks.
 - R2 through R5 retain the existing classifications. The R5 exclusions are 6,014 free samples excluded from revenue and five prices rejected. Rule counts can overlap. The run log rejection total includes duplicate copies.
-- R3 and R8 keep country on each invoice line. For a future customer summary, take the latest transaction timestamp, then descending source sheet and numeric row for ties. Preserve both Unknown mappings separately by raw country.
+- R3 and R8 keep country on each invoice line. For the customer summary, take the latest transaction timestamp, then descending source sheet and numeric row for ties. Preserve both Unknown mappings separately by raw country.
 - R4 uses trimmed case-insensitive lookup only for classification. The MySQL database default utf8mb4_unicode_ci would combine codes. The table collation utf8mb4_0900_bin preserves case and trailing spaces. The retained data includes case variants of 85099B and one code with surrounding whitespace. M and m have separate reference reasons.
 - R6 and R7 use exact sums for SQL comparisons. Dates use the workbook clock and a continuous inclusive calendar, including non-trading days. YYYYMMDD keys keep date ranges sortable. ISO weekday 1 is Monday and 6–7 are weekends.
 - The fixed history fits a full refresh. Check schema ownership and create missing tables before extraction to log even an input failure. Only the refresh transaction changes warehouse rows. A failed connection or schema bootstrap can only be reported locally. Database success means the snapshot committed. Local files are published separately afterward.

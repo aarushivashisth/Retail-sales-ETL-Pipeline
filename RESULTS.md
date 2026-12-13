@@ -1,10 +1,18 @@
-# Phase 3 transformation results
+# Retail sales results
 
-## Phase 4 reconciliation
+## API reconciliation for the submitted snapshot
 
 [Live MySQL checks](reports/API_VERIFICATION.md) passed for all five routes. March's five codes and amounts, December revenue and all audit counts matched the figures below. December had 1,885 eligible invoices and 341,554 net product units. Independent SQL matched buyer 12370 and December 2010 through January 2011 both overall and for Western Europe. These checks apply to the snapshot below.
 
 MySQL reconciled for run `3a0365e9dbaf4b259d6f47cddbeaab6f`.
+
+Phase 5 repeated the read-only API checks successfully. A future pipeline run replaces this report and requires a separate API check.
+
+## Counting populations
+
+[Raw exploration](reports/DATA_EXPLORATION.md) found 19,494 cancellation lines, 3,457 other negative quantities, 243,007 blank IDs, 5,786 listed charges, 6,202 zero prices and five negative prices before deduplication. Use the post-R1 numbers below for the assessment. R2 counts lines, not distinct invoices.
+
+Only R1 copies and R5 negative prices leave the dataset. R5 affected 6,019 rows including 6,014 retained samples. Across rules, 456,342 events refer to 436,208 distinct source rows including rejections.
 
 Counts reflect each processing stage. R4 excludes lines from product revenue only.
 R5 keeps free samples and rejects negative prices. One row can generate several events.

@@ -68,7 +68,7 @@ def health(db: DB) -> schemas.Health:
 
 @app.get("/customers/{customer_id}/summary", tags=["Sales"], summary="Summarize a known buyer",
          responses={404: {"description": "Unknown or reserved customer"}})
-def customer(db: DB, customer_id: Annotated[int, Path(description="Workbook customer ID")]) -> schemas.Customer:
+def customer(db: DB, customer_id: Annotated[int, Path(le=2147483647, description="Workbook customer ID")]) -> schemas.Customer:
     if customer_id != -1 and customer_id <= 0:
         raise HTTPException(422, "Expected a positive customer ID")
     if customer_id != -1:

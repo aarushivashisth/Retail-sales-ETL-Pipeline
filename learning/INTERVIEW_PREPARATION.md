@@ -1,5 +1,36 @@
 # Interview Preparation
 
+## 30-second introduction
+
+I built a **retail sales pipeline** that combines over a million invoice lines from two Excel sheets. It applies eight cleaning rules, records issues by source row and converts GBP to USD using historical rates. I loaded a **MySQL star schema** twice to check repeatability and verified five **FastAPI** endpoints against SQL. The hardest part was distinguishing returns from inventory losses.
+
+## Two-minute walkthrough
+
+The business question was how much the retailer sold, by month, customer and product. The workbook had duplicate lines, missing buyers, stock adjustments and weekend sales. I kept the workbook unchanged and linked every line to its sheet and row. That lets me explain a number by going back to the source.
+
+I read both sheets with pandas and used the supplied CSVs for charges, exchange rates and geography. I kept the first exact copy, then checked the invoice prefix before looking at negative quantities. That separated 19,104 cancellation lines from 3,393 write-offs. Cash sales contributed to revenue without appearing as one huge customer. I kept postage out of product rankings and recorded every rejected price.
+
+For money I used **Decimal**. I looked up a rate on or before each invoice day, stored the actual date used and rounded after adding the amounts. Python checked counts at each step. Of 1,067,371 lines, 34,335 were duplicate copies and five more had negative prices. That left 1,033,031 facts.
+
+I loaded the dimensions, facts and audit events in batches inside one transaction. I compared SQL results with Python before committing. A second load matched the first on the measured totals. FastAPI then used parameterized SQL to return summaries. I tested small examples offline and checked real MySQL responses separately. For instance, December 2010 revenue came to GBP 746,723.61. The GitHub workflow runs the offline suite, and its remote status still needs verification.
+
+## Questions to rehearse
+
+- **R1 — Why compare eight fields?** A buyer can order the same item twice. I remove a copy only when every original field matches, including the timestamp.
+- **R2 — What if a C invoice has positive units?** It is still a cancellation. I preserve the sign. Only negative units without C flag a write-off.
+- **R3 — Why reserve -1?** A single key keeps cash facts linked while excluding anonymous purchases from buyer counts.
+- **R4 — Does postage disappear?** It stays in eligible overall sales. I exclude it from product totals and units.
+- **R5 — Why two treatments?** Zero represents a retained sample. A negative price is a logged rejection.
+- **R6 — Why avoid float?** Binary approximations can change totals. I use Decimal and MySQL DECIMAL and round the aggregate.
+- **R7 — Why use pandas pad?** On a sorted index it finds the latest rate at or before the date. I reject a missing predecessor before indexing.
+- **R8 — Why keep Unknown?** The reference explicitly maps European Community and Unspecified there. The raw country remains available.
+- **Why a Python generator?** `facts` yields one tuple at a time. `islice` takes batches of 5,000 without creating a second full list. The DataFrame still needs memory.
+- **Why a star schema?** The fact holds measures and four keys. Dimensions give reusable customer, product, geography and calendar details for SQL grouping.
+- **What does idempotency mean here?** Reloading unchanged inputs preserves the measured warehouse results. The attempt log grows. Full replacement simplifies correctness but makes a repeat slower.
+- **What did GitHub Actions prove?** Remote execution is pending. The workflow installs dependencies and runs offline pytest on Ubuntu. I verified 44 tests locally, including a data-free copy.
+- **What remains untested?** Production load and real MySQL crash recovery. I tested rollback by forcing a reconciliation failure in SQLite.
+- **How did AI help?** Codex helped draft code, tests and documentation and run checks. I can demonstrate the evidence by tracing the weekend fixture, transaction boundary and independent API comparisons.
+
 ## Phase 4 API
 
 **Why count distinct invoices?** One invoice may contain ten products. COUNT(*) would count ten lines. COUNT(DISTINCT invoice_number) counts one invoice. A cancellation with its own number also counts.
@@ -50,9 +81,9 @@ The warehouse answers business questions. The log says when a load started, how 
 
 ## Phase 2 walkthrough
 
-**How would you explain this project in 30 seconds?**
+**How would you summarize the transformation stage?**
 
-I read two Excel sheets as one sales history. I kept each original row address and applied eight rules in order. I logged changes and checked that only duplicates and invalid prices reduced the count. I then reported sales in GBP and USD. I can trace the results back to the workbook. MySQL loading is the next phase.
+I read two Excel sheets as one sales history. I kept each original row address and applied eight rules in order. I logged changes and checked that only duplicates and invalid prices reduced the count. I then reported sales in GBP and USD. I can trace the results back to the workbook. The MySQL load uses those same rules.
 
 **Why does rule order matter?**
 
@@ -142,4 +173,4 @@ It runs `SELECT 1` to confirm a query works and `SELECT DATABASE()` to identify 
 
 ## What remains after Phase 2?
 
-Phase 3 added the warehouse and repeatable load. Phase 4 added and verified FastAPI. CI is still pending.
+Phase 3 added the warehouse and repeatable load. Phase 4 added and verified FastAPI. Phase 5 added CI. Remote execution is pending.

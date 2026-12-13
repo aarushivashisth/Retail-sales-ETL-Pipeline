@@ -1,5 +1,9 @@
 # AI Assistance
 
+## Phase 5 review
+
+Codex compared the PDF with the repository, drafted CI and the submission audit, expanded API edge tests, reviewed Git paths and updated the professional and learning notes. It bounded customer IDs, clarified generated snapshot evidence, closed the exploration workbook explicitly and declared the Pydantic v2 dependency. It ran local tests and read-only integration checks. The earlier full-load evidence was preserved. No remote CI result was inferred.
+
 ## Phase 4 API
 
 AI assistance covered reading Part 4, drafting FastAPI routes, SQL, schemas, tests and documentation, running offline and live checks and correcting a test URL. The [verification log](../reports/API_VERIFICATION.md) records observed results. The integration script compares alternate SQL calculations and Phase 3 benchmarks. No dataset was regenerated.

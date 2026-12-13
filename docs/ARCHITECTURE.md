@@ -1,5 +1,7 @@
 # Architecture
 
+The current entry point is `python -m pipeline.run`. Earlier phase sections explain how it evolved. Workbook and reference checks precede warehouse replacement. The API reads committed data independently. [CI](../.github/workflows/ci.yml) runs synthetic tests in a separate Ubuntu job with no database service or access to local files.
+
 ## Phase 4 API
 
 Uvicorn serves api.main:app. FastAPI validates path and query inputs and runs synchronous handlers in worker threads for PyMySQL. The connection dependency uses a lazily cached SQLAlchemy engine per worker process. Pool pre-ping checks reused connections. The context manager returns each connection to the pool on success or failure.
@@ -34,7 +36,7 @@ The customer and timestamp index supports ordered customer history. Country and 
 
 `pipeline.run` validates small CSV lookups, reads the workbook and passes a single combined DataFrame to `transform`. R1 builds a first-row lookup only for repeated groups. Later rules add columns to the surviving frame. R5 removes rejected indices. R7 looks up each distinct day once on a sorted rate index and maps the answer back. R8 maps unique country keys. Both operations preserve the line index.
 
-`quality.Audit` streams events into an ignored temporary CSV. `validation.validate` checks stage counts and final invariants before `metrics` aggregates signed Decimal values. A successful run replaces the audit and publishes Markdown results. Each file is replaced separately. Run one process at a time and check the latest summary status and run ID before using results. A failed run can leave temporary data or earlier results. The local log and summary describe the latest attempt.
+`quality.Audit` streams events into an ignored temporary CSV. `validation.validate` checks stage counts and final invariants before `calculate` aggregates signed Decimal values. A successful run replaces the audit and publishes Markdown results. Each file is replaced separately. Run one process at a time and check the latest summary status and run ID before using results. A failed run can leave temporary data or earlier results. The local log and summary describe the latest attempt.
 
 The original workbook remains the raw audit source. Phase 2 uses no database connection. Phase 3 extends this flow with MySQL.
 
@@ -42,7 +44,7 @@ The original workbook remains the raw audit source. Phase 2 uses no database con
 
 `pipeline.explore` reads the original Excel workbook's two required sheets into pandas DataFrames, combines them in memory for statistics, and reads the three reference CSVs. It writes a preliminary Markdown report. It does not modify source data or load database tables.
 
-`api.database` loads local environment variables and can create a SQLAlchemy engine for MySQL through PyMySQL. Its connection check runs `SELECT 1` and `SELECT DATABASE()` only. No schema or table creation is implemented.
+`api.database` loads local environment variables and can create a SQLAlchemy engine for MySQL through PyMySQL. Its connection check runs `SELECT 1` and `SELECT DATABASE()` only. Only the pipeline calls load.initialize to create tables.
 
 ## End-to-end flow
 

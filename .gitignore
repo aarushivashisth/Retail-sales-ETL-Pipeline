@@ -1,5 +1,9 @@
 # Local credentials and virtual environment
 .env
+.env.*
+!.env.example
+.idea/
+.vscode/
 .venv/
 
 # Python caches and test output
@@ -8,11 +12,12 @@ __pycache__/
 *.py[cod]
 
 # Recruiter-provided data and assessment materials
-/data/raw/*.xlsx
-/data/raw/*.xls
-/data/raw/*.csv
-/data/reference/*.csv
-/Data_Engineering_Assessment_Junior.pdf
+/data/raw/
+/data/reference/
+*.xlsx
+*.xls
+*.csv
+Data_Engineering_Assessment_Junior.pdf
 
 # Generated data and local run output
 /data/processed/*

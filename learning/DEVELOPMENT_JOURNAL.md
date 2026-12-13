@@ -1,5 +1,21 @@
 # Development Journal
 
+## Phase 5 — CI and submission review
+
+The five phases progressed from **input profiling** to **ordered cleaning**, **transactional loading**, **read-only analytics** and **submission checks**. The sections below preserve the earlier commands and results.
+
+The sandbox could not reach the Python 3.10 interpreter behind the virtual environment. Running the same environment with approved local access worked. I checked the original PDF and Git history paths. I added Ubuntu CI and kept the real MySQL verifier separate. The month function already handled year rollover, so I tested its boundaries. I bounded customer IDs to the database integer limit and made the generated report explicit about separate API checks.
+
+| Command in the existing environment | Result |
+|---|---|
+| `python -m pytest -q` | 44 passed in 6.14 s |
+| `python -m api.database` | SELECT 1 returned 1 in retail_sales_db |
+| `python -m tests.verify_api` | All five routes, documentation and status checks passed against MySQL |
+| `python -m pip check` | No broken requirements |
+| `python -E -m pytest -q` in a temporary source copy | 44 passed in 4.89 s without .env or private inputs |
+
+Both suites reported one Starlette warning about AnyIO's deprecated BlockingPortal alias. No full refresh was run in this phase. GitHub still needs to run the workflow after publication.
+
 ## Phase 4 API
 
 Read the assessment and checked the loaded database. Kept synchronous routes because the installed driver waits for MySQL. Added read-only SQL, Pydantic models, offline tests and a separate live check.
@@ -120,7 +136,3 @@ The assessment PDF text was extracted from all three pages with `pypdf` through 
 
 - The server responded and the selected database matched the expected name. This completed Phase 1 verification.
 - The repository remains unstaged. No commit or push was performed.
-
-### Later work, pending approval
-
-Implement the ETL rules, data-quality logging, MySQL tables and loader, FastAPI endpoints, automated tests, validation, logging enhancement, and GitHub Actions CI.

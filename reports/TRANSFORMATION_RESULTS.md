@@ -1,6 +1,6 @@
 # Phase 3 transformation results
 
-MySQL reconciled for run `3a0365e9dbaf4b259d6f47cddbeaab6f`. API verification pending Phase 4.
+MySQL reconciled for run `3a0365e9dbaf4b259d6f47cddbeaab6f`. See [API verification](API_VERIFICATION.md) for the subsequent checks on this snapshot.
 
 Counts reflect each processing stage. R4 excludes lines from product revenue only.
 R5 keeps free samples and rejects negative prices. One row can generate several events.

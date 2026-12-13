@@ -1,5 +1,11 @@
 # Data Dictionary
 
+## Reading the snapshot
+
+A fact is one retained source line. An event is one issue on a source line, including rejected lines. A run is one logged attempt. Match a report to `etl_run_log.run_id` before comparing totals. Facts and events contain only the current snapshot. The log stores historical comparisons.
+
+API month inputs accept 0001-01 through 9999-12. The integer `date_key` lower bound is inclusive and the next month is exclusive. Customer inputs follow the signed INT storage range and [placeholder rules](../ASSUMPTIONS.md).
+
 ## Phase 4 API
 
 | GET route | JSON contract |

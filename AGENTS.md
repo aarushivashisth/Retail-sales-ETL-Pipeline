@@ -16,3 +16,9 @@
 - Update professional and learning documentation after every phase.
 - Verify functionality before claiming completion.
 - Never automatically stage, commit, or push code.
+
+
+## Verification after Phase 5
+
+- Keep default pytest discovery offline. Run `python -m tests.verify_api` separately on a populated assessment database.
+- Scope full-load and API evidence to the tested snapshot. Verify GitHub Actions for the submitted commit before reporting remote success.
