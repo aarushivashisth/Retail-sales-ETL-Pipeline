@@ -6,7 +6,7 @@ A junior data engineering assessment project for exploring the Online Retail II 
 
 **Phase 1 is complete.** Setup and preliminary raw-data exploration are complete, and the manual MySQL check confirmed a connection to `retail_sales_db`. See [Testing](docs/TESTING.md) for the recorded output.
 
-Phase 2 has not started. The ETL cleaning and load, MySQL tables, API endpoints, automated tests, execution logging, and CI remain planned work. No assessment results have been calculated from an executed ETL pipeline yet.
+**Phase 2** implements extraction, ordered cleaning, audit logging, validation and local results. MySQL loading, API endpoints and CI are pending.
 
 ## Inputs
 
@@ -38,6 +38,19 @@ The project environment was created with Python 3.10.0. If PowerShell does not r
 
 This reads both required sheets, inspects the reference files, and writes preliminary statistics to `reports/DATA_EXPLORATION.md`. It does not apply cleaning rules or persist modified records.
 
+## Run Phase 2
+
+From the repository root, run these commands after setup. With the environment active the second command is equivalent to `python -m pipeline.run`.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pipeline.run
+```
+
+The tests use synthetic data. The pipeline needs all four inputs and runs without MySQL or credentials. Allow several minutes for Excel parsing. Run one instance at a time.
+
+Check the [latest execution](reports/ETL_RUN_SUMMARY.md) for success and match its run ID to [results](RESULTS.md), also published in [the transformation report](reports/TRANSFORMATION_RESULTS.md). See [business decisions](ASSUMPTIONS.md) for the revenue filters. Each successful run replaces local `data/processed/issues.csv`. The latest execution log is `data/processed/latest.log`. Both are ignored by Git. Keep the original workbook as the raw audit file.
+
 ## MySQL connection check
 
 Copy `.env.example` to `.env`, then fill in the local credentials yourself. The existing database must be named `retail_sales_db`. The connection check runs only `SELECT 1` and `SELECT DATABASE()`.
@@ -52,6 +65,6 @@ The `.env` file is ignored by Git. Never place credentials in source control or 
 
 ## Later planned work
 
-Phase 2 will implement the assessment cleaning rules. Phase 3 will design and load the MySQL tables. Phase 4 will add the requested FastAPI endpoints. Phase 5 will complete tests, logging, validation, CI, results, and submission documentation. Work on these phases requires approval before implementation.
+Phase 3 will design and load the MySQL tables and check repeat loads. Phase 4 will add FastAPI endpoints. Phase 5 will extend testing, CI and submission documentation. Each phase requires approval.
 
 See [the architecture](docs/ARCHITECTURE.md), [the exploration report](reports/DATA_EXPLORATION.md), and the learning notes under `learning/`.

@@ -1,5 +1,32 @@
 # Development Journal
 
+## Phase 2 work
+
+### Commands run from the repository root
+
+```powershell
+git status --short
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pipeline.run
+git check-ignore data/processed/issues.csv data/processed/latest.log data/processed/issues.tmp
+Get-FileHash data/processed/issues.csv
+```
+
+### What happened
+
+1. The sandbox could read the repository but could not start the base Python interpreter behind the virtual environment. The Phase 1 journal described the same problem. The project commands ran with approved access to that interpreter. No reinstall was needed.
+2. The reference file contains both M and m. A case-insensitive join could create two output lines for one input line. The solution was to map one reason per row, preferring the exact spelling. Both entries mean exclude from product revenue.
+3. The first 11 tests passed but pandas warned about automatic type changes with fillna. Using where to keep an exact match and supply a fallback avoided that warning. Adding a revenue test brought the count to 12 passing tests.
+4. The first workbook run took 141.42 seconds. Validation passed. R1 left 1,033,036 rows. Only five further rows left the dataset, all with negative prices.
+5. A separate Python CSV check counted 456,342 events for 436,208 different source rows. Looking up the retained row for each duplicate explained why 19,494 raw cancellation lines became 19,104. The 390 extra copies were already gone when R2 started.
+6. The same check showed every write-off had a zero price. This explains why gross transaction value equals net sales here. The filters still matter when a future workbook contains a priced inventory loss.
+7. Four more checks used small temporary files for Excel addresses, missing sheets, bad headers and repeated keys. The expanded suite passed all 16 tests in 2.65 seconds.
+8. Running the pipeline again took 144.23 seconds. The audit file had the same SHA-256 hash before and after. A hash is a short fingerprint of the file contents. An appended second batch would have changed it. Revenue and row counts also matched. This test covers local files only.
+
+### What to remember
+
+Start with the status and run ID in reports/ETL_RUN_SUMMARY.md. Then open RESULTS.md. Use the CSV to explain individual decisions. Keep that file local because it contains transaction details. The next approval is for database work.
+
 ## Phase 1 session (completed)
 
 ### Completed

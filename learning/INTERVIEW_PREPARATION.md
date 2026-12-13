@@ -1,4 +1,48 @@
-# Interview Preparation for Completed Phase 1
+# Interview Preparation
+
+## Phase 2 walkthrough
+
+**How would you explain this project in 30 seconds?**
+
+I read two Excel sheets as one sales history. I kept each original row address and applied eight rules in order. I logged changes and checked that only duplicates and invalid prices reduced the count. I then reported sales in GBP and USD. I can trace the results back to the workbook. MySQL loading is the next phase.
+
+**Why does rule order matter?**
+
+If I filled missing IDs before checking for copies, I would be comparing edited values. If I counted cancellations before R1, I would report 390 extra lines. I check duplicates on the original eight fields first.
+
+**What makes an invoice a cancellation?**
+
+Its first character is C. A normal invoice with negative units is a stock write-off. In this run there were 19,104 cancellation lines and 3,393 write-offs after R1. These are line counts. One invoice can have many lines.
+
+**Why can product revenue be higher than total sales?**
+
+Non-product transactions can be negative. In December 2010 product sales were GBP 758,167.09 and overall net sales were GBP 746,723.61. The eligible non-product lines reduced the total by GBP 11,443.48. I use the original sign.
+
+**How do you prove you did not lose weekend sales?**
+
+I compare the row count before and after conversion. I also check the source dates. R7 kept 1,033,031 rows and used an earlier rate for 133,419 of them. A normal inner join could discard a date that has no rate.
+
+**Why avoid rounding each line?**
+
+Small differences add up. Two amounts of 0.005 each add to 0.010. Rounding each half up first would give 0.02. I add Decimal values and round the total once.
+
+**How does the audit help?**
+
+For example, Excel row 179405 on Year 2009-2010 had price -53594.36. I can find its negative-price event and its earlier placeholder event using the same source ID. That explains why events outnumber affected rows.
+
+**What is the difference between a unit test and run validation?**
+
+In a test I choose small inputs and know the answer. For example, I put rates on Friday and Monday and check Sunday takes Friday. With pytest.raises I check that a missing earlier rate causes an error. Validation checks the real workbook every time it runs. It stops publication when a rule breaks.
+
+**Why use a lookup instead of repeatedly scanning a CSV?**
+
+Many invoices share a day. I find the answer once per day and use pandas map to copy it to all corresponding lines. Each line gets one answer. This also prevents multiple matches from creating extra rows.
+
+**What would you check before reusing these numbers?**
+
+I would check the run status, compare IDs on the reports and confirm which revenue filter is needed. Local output replacement is separate from proving that a database can be loaded twice safely.
+
+## Phase 1 interview notes
 
 ## What does this project do?
 
@@ -48,6 +92,6 @@ The student copies `.env.example` to ignored `.env` and fills credentials locall
 
 It runs `SELECT 1` to confirm a query works and `SELECT DATABASE()` to identify the selected database. It does not create or alter tables.
 
-## What is still planned?
+## What remains after Phase 2?
 
-The eight ordered cleaning rules, idempotent MySQL loading, the star schema, FastAPI endpoints, automated tests, ETL logging, data validation, and CI are later-phase work and are not claimed as completed.
+The star schema, repeatable MySQL loading, FastAPI endpoints, database and API reconciliation, and CI remain for approved later phases.

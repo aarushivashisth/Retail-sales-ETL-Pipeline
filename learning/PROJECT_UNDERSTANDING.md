@@ -1,4 +1,23 @@
-# Understanding Phase 1
+# Understanding the Retail Pipeline
+
+## Phase 2 code map
+
+Start with `pipeline/run.py`. Each module has one main job.
+
+| File | Functions to explain |
+|---|---|
+| extract.py | `reference` checks one CSV and its unique key. `references` prepares three lookups and checks currencies and rates. `transactions` reads the two sheets and adds row addresses before combining them. |
+| transform.py | `transform` calls the eight functions explained in PIPELINE_EXPLAINED.md. It records the size after every step and adds the two revenue flags. |
+| quality.py | `Audit` writes the header once. `record` selects affected rows and writes one CSV line per event. `rejected` adds duplicate copies and negative prices. |
+| validation.py | `validate` checks the cleaned data and counts. It raises an error if a condition fails, so no new totals are published for invalid data. |
+| run.py | `main` controls order and timing. `metrics` filters dates and adds money. `money` formats the final sum. `stages` builds the count table. `publish` writes a temporary file before replacing a report. |
+| tests/test_pipeline.py | `execute` creates tiny input tables, runs the rules and checks validation. Each test changes a few fields to isolate a question. |
+
+Python's csv writer saves each event as it happens. Counter stores only a total for each rule and issue pair. Decimal handles money. uuid4 gives a run its own ID. datetime gives UTC times and perf_counter measures elapsed seconds. pathlib builds paths from the project folder. pytest runs tests, and StringIO acts like a small file in memory.
+
+A pandas DataFrame is a table. A Series is one column. A mask is a list of true or false answers aligned to row labels. For example, `df.Quantity.lt(0)` finds negative units. `&` requires both conditions and `~` reverses a condition. Using `loc` with a mask selects the right rows even after some labels have been removed. A groupby combines rows with the same key for a calculation.
+
+## Phase 1 snapshot
 
 This note explains what exists in Phase 1. It is updated as later phases are approved and completed.
 
