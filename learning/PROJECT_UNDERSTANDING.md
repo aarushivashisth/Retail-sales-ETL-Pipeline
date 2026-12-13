@@ -1,0 +1,82 @@
+# Understanding Phase 1
+
+This note explains what exists in Phase 1. It is updated as later phases are approved and completed.
+
+## Project folders and files
+
+- `data/raw/` is the local home for the original workbook. Git ignores the workbook.
+- `data/reference/` holds the three local reference CSVs. They are also excluded from Git because redistribution permission is not known.
+- `data/processed/` is reserved for later generated outputs and is ignored by Git.
+- `pipeline/__init__.py` marks the exploration code as a Python package.
+- `pipeline/explore.py` reads the workbook and reference files and creates the preliminary statistics report.
+- `api/__init__.py` marks API support code as a package.
+- `api/database.py` builds a SQLAlchemy engine from `.env` and provides a read-only database connection check.
+- `sql/` is reserved for later database statements.
+- `tests/__init__.py` marks the tests folder as a package. No test cases exist yet.
+- `reports/DATA_EXPLORATION.md` contains measured raw-data statistics from the local inputs.
+- `docs/` holds architecture, data, and verification documentation.
+- `learning/` contains interview and project learning notes.
+- `.gitignore` excludes local credentials, Python caches, the virtual environment, recruiter inputs, generated datasets, and logs.
+- `.env.example` shows the required database variable names without credentials.
+- `.env` is a local file the student creates and edits. It is not tracked.
+- `requirements.txt` pins the direct Python dependencies used by the project.
+- `README.md`, `ASSUMPTIONS.md`, `RESULTS.md`, and `AGENTS.md` explain use, decisions, result status, and future working rules.
+
+## Exploration functions
+
+`explore(workbook_path, reference_dir, output_path)` is the main exploration function. It checks that the workbook is an Excel file and that both assessment sheets and their eight original columns are present. It reads the sheets, combines them in memory, reads the CSVs, calculates counts and ranges, and writes Markdown. It does not perform the assessment cleaning.
+
+`_find_column(frame, name)` locates a CSV column without being sensitive to upper/lower case.
+
+`_duplicate_summary(frame, key)` reports repeated reference keys and keys whose other values conflict.
+
+`_csv_info(path)` reads one reference CSV and returns its rows, columns, and row count.
+
+`main()` parses optional file paths and makes the module executable with `python -m pipeline.explore`.
+
+## Pandas operations
+
+- `pd.ExcelFile` inspects the workbook's real sheet names.
+- `pd.read_excel` reads each required sheet.
+- `pd.concat` stacks both sheets for combined exploration.
+- `isna().sum()` counts missing values without filling them.
+- `duplicated()` counts repeated full rows for the preliminary duplicate check.
+- `to_datetime(..., errors="coerce")` parses dates and makes invalid values countable.
+- `to_numeric(..., errors="coerce")` lets the report count invalid numeric values safely.
+- String case-folding allows the non-product check to match `post` and `POST`.
+- `nunique()` counts distinct codes and non-null customers.
+
+## Libraries and virtual environments
+
+- **pandas** reads tabular data and calculates the exploration statistics.
+- **openpyxl** is the Excel engine pandas uses for `.xlsx` files.
+- **SQLAlchemy** creates a structured MySQL URL and engine.
+- **PyMySQL** speaks the MySQL protocol from Python.
+- **python-dotenv** reads the local `.env` file into environment variables.
+- **FastAPI** and **uvicorn** are installed for the later API phase. No endpoint is implemented yet.
+- **pytest** and **httpx** are installed for later tests. No tests are implemented yet.
+
+`.venv` is a private Python installation for this project. It keeps these project libraries separate from other Python work on the computer. Run its Python executable directly in PowerShell with `\.venv\Scripts\python.exe`.
+
+## Environment variables and database connection
+
+`.env.example` contains `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD`. The student copies it to `.env` and manually adds credentials. The `.env` file is ignored by Git.
+
+`create_database_engine()` checks the required settings and uses SQLAlchemy `URL.create()`. This safely handles special characters in credentials. The password is passed into the connection URL and never printed by the helper.
+
+SQLAlchemy is a Python database toolkit. It manages a connection engine. PyMySQL is the driver that communicates with MySQL. `test_database_connection()` connects and runs `SELECT 1` plus `SELECT DATABASE()`. These statements only read connection state and do not create tables.
+
+Run the check after manually configuring `.env` with:
+
+```powershell
+.\.venv\Scripts\python.exe -m api.database
+```
+
+## Important choices
+
+- The source workbook remains untouched. Exploration reads it and reports statistics separately.
+- Both sheets must be present with the assessment's exact names and column order. If either is missing, exploration stops with an error.
+- Duplicate counts describe extra copies beyond the first one. The later ETL will implement R1 and report its actual result.
+- Historical FX coverage means an invoice date has an exact rate or a rate earlier than it. The exploration phase does not convert amounts.
+- Local recruiter inputs are ignored by Git because the GitHub repository is public and redistribution permission is unconfirmed.
+- Final assessment results remain pending until ETL has been implemented and run.
